@@ -1,5 +1,13 @@
 # Luminous Rabbits Release Notes
 
+## v0.1.4
+
+### Added
+
+- **Unified *Luminous Series* PSP XMB art:** replaced the old singular *Luminous Rabbit* background with bespoke **Luminous Rabbits** (*Haruka na Sora*) `PIC1.PNG` (`480×272`) and `ICON0.PNG` (`144×80`) featuring the twin black & white bunnies, soft radial halos, and matching **Luminous Series** layout.
+
+---
+
 ## v0.1.3
 
 ### Added
