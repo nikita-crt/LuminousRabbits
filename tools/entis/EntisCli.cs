@@ -622,12 +622,134 @@ static class EntisCli
     {
         if (args.Length < 3)
         {
-            Console.Error.WriteLine("Usage: EntisCli.exe <eri|mio|eri-noa|mio-noa> <input> <output>");
+            Console.Error.WriteLine("Usage: EntisCli.exe <eri|mio|eri-noa|mio-noa|mei-video|mei-audio> <input> <output>");
             return 2;
         }
         string mode = args[0], inp = args[1], outp = args[2];
         try
         {
+            if (mode == "mei-audio")
+            {
+                byte[] data = File.ReadAllBytes(inp);
+                using (var ms = new MemoryStream(data))
+                using (var r = new BinaryReader(ms))
+                {
+                    MioInfoHeader mioInfo;
+                    long streamPos;
+                    ParseEriHeader(r, out mioInfo, out streamPos);
+                    if (mioInfo == null) throw new InvalidFormatException("No SoundInf in MEI");
+                    ms.Position = streamPos;
+                    long streamLen;
+                    if (!FindSection(r, "Stream  ", out streamLen)) throw new InvalidFormatException("No Stream in MEI");
+                    long streamEnd = ms.Position + streamLen;
+                    var chunks = new List<Tuple<MioDataHeader, long, int>>();
+                    long totalSamples = 0;
+                    while (ms.Position + 16 <= streamEnd)
+                    {
+                        string id = ReadTag(r);
+                        long clen = r.ReadInt64();
+                        long cpos = ms.Position;
+                        if (id == "SoundStm" && clen >= 8)
+                        {
+                            var hdr = new MioDataHeader { Version = r.ReadByte(), Flags = r.ReadByte() };
+                            r.ReadInt16();
+                            hdr.SampleCount = r.ReadUInt32();
+                            chunks.Add(Tuple.Create(hdr, cpos + 8, (int)(clen - 8)));
+                            totalSamples += hdr.SampleCount;
+                        }
+                        ms.Position = cpos + clen;
+                    }
+                    int sampleBytes = mioInfo.ChannelCount * (int)(mioInfo.BitsPerSample / 8);
+                    byte[] pcm = new byte[totalSamples * sampleBytes];
+                    var dec = new MioDecoder(mioInfo);
+                    var ctx = new HuffmanDecodeContext(0x10000);
+                    int wavePos = 0;
+                    foreach (var ch in chunks)
+                    {
+                        using (var csub = new MemoryStream(data, (int)ch.Item2, ch.Item3, false))
+                        {
+                            ctx.AttachInputFile(csub);
+                            if (!dec.DecodeSound(ctx, ch.Item1, pcm, wavePos))
+                                throw new InvalidFormatException("MEI DecodeSound failed");
+                            wavePos += (int)ch.Item1.SampleCount * sampleBytes;
+                        }
+                    }
+                    WriteWav(outp, pcm, mioInfo.ChannelCount, mioInfo.SamplesPerSec, mioInfo.BitsPerSample);
+                    Console.WriteLine("MEI audio {0}ch {1}Hz samples={2} -> {3}", mioInfo.ChannelCount, mioInfo.SamplesPerSec, totalSamples, outp);
+                }
+                return 0;
+            }
+            if (mode == "mei-video")
+            {
+                // Streams raw RGB24 frames (top-down, w*h*3) to outp (use "-" for stdout).
+                int step = args.Length >= 4 ? Math.Max(1, int.Parse(args[3])) : 1;
+                byte[] data = File.ReadAllBytes(inp);
+                using (var ms = new MemoryStream(data))
+                using (var r = new BinaryReader(ms))
+                {
+                    MioInfoHeader unused;
+                    long streamPos;
+                    var info = ParseEriHeader(r, out unused, out streamPos);
+                    if (info == null) throw new InvalidFormatException("No ImageInf in MEI");
+                    ms.Position = streamPos;
+                    long streamLen;
+                    if (!FindSection(r, "Stream  ", out streamLen)) throw new InvalidFormatException("No Stream in MEI");
+                    long streamEnd = ms.Position + streamLen;
+                    int w = (int)info.Width, h = (int)info.Height;
+                    byte[] keyFrame = null;
+                    byte[] rgb = new byte[w * h * 3];
+                    int frameIdx = 0, written = 0;
+                    using (var outStream = (outp == "-") ? Console.OpenStandardOutput() : File.Create(outp))
+                    {
+                        while (ms.Position + 16 <= streamEnd)
+                        {
+                            string id = ReadTag(r);
+                            long clen = r.ReadInt64();
+                            long cpos = ms.Position;
+                            if (id == "ImageFrm" || id == "DiffeFrm")
+                            {
+                                bool isDiff = (id == "DiffeFrm");
+                                using (var sub = new MemoryStream(data, (int)cpos, (int)clen, false))
+                                {
+                                    var reader = new EriReader(sub, info, null, isDiff ? keyFrame : null);
+                                    reader.DecodeImage();
+                                    byte[] raw = reader.Data;
+                                    if (!isDiff)
+                                    {
+                                        keyFrame = raw;
+                                    }
+                                    else
+                                    {
+                                        keyFrame = raw;
+                                    }
+                                    if (frameIdx % step == 0)
+                                    {
+                                        int stride = reader.Stride;
+                                        int bpp = (reader.Format.Name == "Bgr24") ? 3 : 4;
+                                        for (int y = 0; y < h; ++y)
+                                        {
+                                            int sy = y * stride;
+                                            int dy = y * w * 3;
+                                            for (int x = 0; x < w; ++x)
+                                            {
+                                                rgb[dy + x * 3 + 0] = raw[sy + x * bpp + 2];
+                                                rgb[dy + x * 3 + 1] = raw[sy + x * bpp + 1];
+                                                rgb[dy + x * 3 + 2] = raw[sy + x * bpp + 0];
+                                            }
+                                        }
+                                        outStream.Write(rgb, 0, rgb.Length);
+                                        written++;
+                                    }
+                                    frameIdx++;
+                                }
+                            }
+                            ms.Position = cpos + clen;
+                        }
+                    }
+                    Console.Error.WriteLine("MEI video {0}x{1}: decoded={2} written={3} (step={4})", w, h, frameIdx, written, step);
+                }
+                return 0;
+            }
             if (mode == "eri")
             {
                 int w, h; bool a;

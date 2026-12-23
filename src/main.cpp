@@ -1311,7 +1311,7 @@ int main(int argc, char **argv) {
 
         if (screen == Screen::Main) {
             const bool has_opening = !movies.empty();
-            const int main_rows = has_opening ? 6 : 5;
+            const int main_rows = has_opening ? 7 : 6;
             main_sel = main_sel % main_rows;
             if (pressed & kBtnUp) main_sel = (main_sel + main_rows - 1) % main_rows;
             if (pressed & kBtnDown) main_sel = (main_sel + 1) % main_rows;
@@ -1320,7 +1320,7 @@ int main(int argc, char **argv) {
                 switch_screen(Screen::Museum);
             }
             if (pressed & act_ok) {
-                const int logical_sel = (!has_opening && main_sel >= 2) ? (main_sel + 1) : main_sel;
+                const int logical_sel = (!has_opening && main_sel >= 3) ? (main_sel + 1) : main_sel;
                 if (logical_sel == 0) {
                     vn.stop_audio();
                     vn.restore_vram();
@@ -1337,16 +1337,20 @@ int main(int argc, char **argv) {
                         switch_screen(Screen::PlayNotice);
                     }
                 } else if (logical_sel == 2) {
-                    // Launch Opening Movie ("yosuga" preferred, else first converted movie).
+                    flow_return_screen = Screen::Main;
+                    flow_sel = 0;
+                    switch_screen(Screen::Flowchart);
+                } else if (logical_sel == 3) {
+                    // Launch Opening Movie ("haruka" preferred, else first converted movie).
                     int op_idx = 0;
                     for (int m = 0; m < static_cast<int>(movies.size()); ++m) {
-                        if (movies[static_cast<std::size_t>(m)].id == "yosuga") { op_idx = m; break; }
+                        if (movies[static_cast<std::size_t>(m)].id == "haruka") { op_idx = m; break; }
                     }
                     start_movie(op_idx, Screen::Main);
-                } else if (logical_sel == 3) {
+                } else if (logical_sel == 4) {
                     museum.refresh();
                     switch_screen(Screen::Museum);
-                } else if (logical_sel == 4) {
+                } else if (logical_sel == 5) {
                     settings_return_screen = Screen::Main;
                     switch_screen(Screen::Settings);
                 } else {
@@ -1444,21 +1448,42 @@ int main(int argc, char **argv) {
                 }
             }
         } else if (screen == Screen::Flowchart) {
+            auto move_flow_col = [&](int dir) {
+                const int cur_col = kFlowNodes[flow_sel].col;
+                const int cur_row = kFlowNodes[flow_sel].row;
+                const int target_col = (cur_col + dir + 3) % 3;
+                int best = flow_sel;
+                int best_dist = 999;
+                for (int i = 0; i < kFlowNodeCount; ++i) {
+                    if (kFlowNodes[i].col != target_col) continue;
+                    const int d = std::abs(kFlowNodes[i].row - cur_row);
+                    if (d < best_dist) { best_dist = d; best = i; }
+                }
+                flow_sel = best;
+            };
+            auto move_flow_row = [&](int dir) {
+                const int col = kFlowNodes[flow_sel].col;
+                std::vector<int> in_col;
+                int pos = 0;
+                for (int i = 0; i < kFlowNodeCount; ++i) {
+                    if (kFlowNodes[i].col == col) {
+                        if (i == flow_sel) pos = static_cast<int>(in_col.size());
+                        in_col.push_back(i);
+                    }
+                }
+                if (!in_col.empty()) {
+                    const int n = static_cast<int>(in_col.size());
+                    flow_sel = in_col[static_cast<std::size_t>((pos + dir + n) % n)];
+                }
+            };
             if (pressed & act_back) {
                 screen = flow_return_screen;
             } else if (pressed & (kBtnUp | kBtnDown)) {
-                const int dir = (pressed & kBtnUp) ? -1 : 1;
-                const int col = kFlowNodes[flow_sel].col;
-                if (col == 0) flow_sel = (flow_sel + dir + 5) % 5;
-                else if (col == 1) flow_sel = 5 + ((flow_sel - 5 + dir + 5) % 5);
+                move_flow_row((pressed & kBtnUp) ? -1 : 1);
             } else if (pressed & kBtnLeft) {
-                const int col = kFlowNodes[flow_sel].col;
-                if (col == 1) flow_sel = flow_sel - 5;
-                else if (col == 2) flow_sel = 7;
+                move_flow_col(-1);
             } else if (pressed & kBtnRight) {
-                const int col = kFlowNodes[flow_sel].col;
-                if (col == 0) flow_sel = flow_sel + 5;
-                else if (col == 1) flow_sel = 10;
+                move_flow_col(1);
             } else if (pressed & act_ok) {
                 if (vn.has_data()) {
                     vn.stop_audio();
@@ -2033,18 +2058,20 @@ int main(int argc, char **argv) {
             else
                 std::snprintf(play_label, sizeof play_label, "Play  (no data yet)");
             if (!movies.empty()) {
-                draw_button(renderer, 24, 76, 224, 24, play_label, main_sel == 0, t.accent);
+                draw_button(renderer, 24, 74,  224, 21, play_label, main_sel == 0, t.accent);
+                draw_button(renderer, 24, 98,  224, 21, "Load Game", main_sel == 1, t.mint);
+                draw_button(renderer, 24, 122, 224, 21, "Episodes / Flowchart", main_sel == 2, t.lavender);
+                draw_button(renderer, 24, 146, 224, 21, "Opening Movie", main_sel == 3, t.gold);
+                draw_button(renderer, 24, 170, 224, 21, "Digital Museum", main_sel == 4, t.lavender);
+                draw_button(renderer, 24, 194, 224, 21, "Settings", main_sel == 5, t.gold);
+                draw_button(renderer, 24, 218, 224, 21, "Exit", main_sel == 6, t.warn);
+            } else {
+                draw_button(renderer, 24, 76,  224, 24, play_label, main_sel == 0, t.accent);
                 draw_button(renderer, 24, 104, 224, 24, "Load Game", main_sel == 1, t.mint);
-                draw_button(renderer, 24, 132, 224, 24, "Opening Movie", main_sel == 2, t.gold);
+                draw_button(renderer, 24, 132, 224, 24, "Episodes / Flowchart", main_sel == 2, t.lavender);
                 draw_button(renderer, 24, 160, 224, 24, "Digital Museum", main_sel == 3, t.lavender);
                 draw_button(renderer, 24, 188, 224, 24, "Settings", main_sel == 4, t.gold);
                 draw_button(renderer, 24, 216, 224, 24, "Exit", main_sel == 5, t.warn);
-            } else {
-                draw_button(renderer, 24, 80, 224, 27, play_label, main_sel == 0, t.accent);
-                draw_button(renderer, 24, 112, 224, 27, "Load Game", main_sel == 1, t.mint);
-                draw_button(renderer, 24, 144, 224, 27, "Digital Museum", main_sel == 2, t.lavender);
-                draw_button(renderer, 24, 176, 224, 27, "Settings", main_sel == 3, t.gold);
-                draw_button(renderer, 24, 208, 224, 27, "Exit", main_sel == 4, t.warn);
             }
 
             // Elegant lolita-lace framed logo card on the right
@@ -2148,41 +2175,39 @@ int main(int argc, char **argv) {
                 {bind_to_icon(ctrl_prefs.cancel), "Back"},
             });
         } else if (screen == Screen::Flowchart) {
-            draw_title(22, 8, "Route Flowchart");
+            draw_title(22, 8, "Episodes / Flowchart");
             lr::ui_fill_round_rect(renderer, 314, 12, 144, 18, 9, t.footer_bg);
             lr::ui_fill_circle(renderer, 326, 21, 3, t.mint);
             st.draw(333, 14, "Visited", t.footer_text, 9, lr::FontKind::Body);
             lr::ui_fill_circle(renderer, 386, 21, 3, Color{180, 198, 230, 150});
-            st.draw(393, 14, "Locked / New", t.footer_text, 9, lr::FontKind::Body);
-            draw_subtitle(24, 31, "Jump straight to any story branch  (highlights visited scenes)",
+            st.draw(393, 14, "New", t.footer_text, 9, lr::FontKind::Body);
+            draw_subtitle(24, 30, "Jump straight to any Haruka na Sora story or bonus episode",
                           t.light_ui ? Color{242, 248, 255, 255} : t.muted);
 
+            // Column headers
+            lr::ui_fill_round_rect(renderer, 20,  47, 150, 16, 8, t.footer_bg);
+            st.draw_center(95,  49, "Main Routes", t.footer_text, 9, lr::FontKind::Title);
+            lr::ui_fill_round_rect(renderer, 182, 47, 140, 16, 8, t.footer_bg);
+            st.draw_center(252, 49, "Special Episodes", t.footer_text, 9, lr::FontKind::Title);
+            lr::ui_fill_round_rect(renderer, 334, 47, 126, 16, 8, t.footer_bg);
+            st.draw_center(397, 49, "Web Episodes", t.footer_text, 9, lr::FontKind::Title);
+
             auto node_rect = [](const FlowNode &fn) -> SDL_Rect {
-                if (fn.col == 0) return {22, 54 + fn.row * 36, 144, 28};
-                if (fn.col == 1) return {204, 54 + fn.row * 36, 156, 28};
-                return {382, 126, 80, 32};
+                if (fn.col == 0) return {20,  72 + fn.row * 44, 150, 36};
+                if (fn.col == 1) return {182, 72 + fn.row * 44, 140, 36};
+                return {334, 68 + fn.row * 29, 126, 24};
             };
 
-            // Connector lines (Common chain -> Branch point -> Heroine routes -> Epilogue)
-            const Color wire_sh = t.light_ui ? Color{36, 72, 148, 95} : Color{8, 10, 26, 120};
-            const Color wire = t.light_ui ? Color{242, 248, 255, 232} : Color{188, 194, 242, 195};
+            // Subtle connecting wires inside each column
+            const Color wire_sh = t.light_ui ? Color{36, 72, 148, 85} : Color{8, 10, 26, 110};
+            const Color wire = t.light_ui ? Color{242, 248, 255, 210} : Color{188, 194, 242, 170};
             auto draw_wire = [&](int wx, int wy, int ww, int wh) {
                 lr::ui_fill(renderer, wx + 1, wy + 1, ww, wh, wire_sh);
                 lr::ui_fill(renderer, wx, wy, ww, wh, wire);
             };
-            for (int r = 0; r < 4; ++r) {
-                draw_wire(94, 54 + r * 36 + 28, 2, 8);
-            }
-            const int branch_y = 54 + 4 * 36 + 14;
-            draw_wire(166, branch_y, 19, 2);
-            draw_wire(185, 54 + 14, 2, branch_y - (54 + 14) + 2);
-            for (int r = 0; r < 5; ++r) {
-                const int ry = 54 + r * 36 + 14;
-                draw_wire(185, ry, 19, 2);
-                draw_wire(360, ry, 11, 2);
-            }
-            draw_wire(371, 54 + 14, 2, 4 * 36 + 2);
-            draw_wire(371, 141, 11, 2);
+            for (int r = 0; r < 2; ++r) draw_wire(95, 72 + r * 44 + 36, 2, 8);
+            draw_wire(252, 72 + 36, 2, 8);
+            for (int r = 0; r < 5; ++r) draw_wire(397, 68 + r * 29 + 24, 2, 5);
 
             for (int i = 0; i < kFlowNodeCount; ++i) {
                 const FlowNode &fn = kFlowNodes[i];
@@ -2192,24 +2217,23 @@ int main(int argc, char **argv) {
                 const Color acc = room_accent(fn.accent_slot);
                 const Color bg = sel ? t.btn_sel_bg : t.panel_bg;
                 const Color outer = sel ? Color{255, 255, 255, 240} : (visited ? t.mint : t.btn_border_idle);
-                lr::ui_draw_double_card(renderer, nr.x, nr.y, nr.w, nr.h, 9, bg, outer, t.panel_inner, t.panel_shadow);
+                lr::ui_draw_double_card(renderer, nr.x, nr.y, nr.w, nr.h, 8, bg, outer, t.panel_inner, t.panel_shadow);
                 lr::ui_fill_circle(renderer, nr.x + 10, nr.y + nr.h / 2, 3,
                                    sel ? Color{255, 255, 255, 255} : (visited ? t.mint : t.divider));
                 const Color tc = sel ? Color{255, 255, 255, 255} : t.text;
+                const Color sc = sel ? Color{226, 238, 255, 255} : acc;
                 if (fn.col < 2) {
-                    st.draw(nr.x + 18, nr.y + 7, fn.label, tc, 10, lr::FontKind::Body);
-                    st.draw(nr.x + nr.w - 48, nr.y + 8, fn.scenario, sel ? Color{226, 238, 255, 255} : acc, 9,
-                            lr::FontKind::Body);
+                    st.draw(nr.x + 19, nr.y + 5, fn.label, tc, 10, lr::FontKind::Title);
+                    st.draw(nr.x + 19, nr.y + 20, fn.scenario, sc, 8, lr::FontKind::Body);
                 } else {
-                    st.draw_center(nr.x + nr.w / 2 + 4, nr.y + 5, fn.label, tc, 9, lr::FontKind::Title);
-                    st.draw_center(nr.x + nr.w / 2 + 4, nr.y + 17, fn.scenario,
-                                   sel ? Color{226, 238, 255, 255} : acc, 8, lr::FontKind::Body);
+                    st.draw(nr.x + 18, nr.y + 5, fn.label, tc, 9, lr::FontKind::Body);
+                    st.draw(nr.x + nr.w - 46, nr.y + 6, fn.scenario, sc, 8, lr::FontKind::Body);
                 }
             }
 
             draw_footer_icons(renderer, {
                 {lr::ButtonIcon::Dpad, "Navigate"},
-                {bind_to_icon(ctrl_prefs.confirm), "Jump to Scene"},
+                {bind_to_icon(ctrl_prefs.confirm), "Play Episode"},
                 {bind_to_icon(ctrl_prefs.cancel), "Back"},
             });
         } else if (screen == Screen::Museum) {
