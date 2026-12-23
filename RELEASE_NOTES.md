@@ -1,5 +1,21 @@
 # Luminous Rabbits Release Notes
 
+## v0.1.2
+
+### Fixed
+
+- **Voice-thread crash fix (`SDL_mutex`):** replaced legacy `SDL_LockAudio()`/`SDL_UnlockAudio()` (which only locks device #1 and did not protect `SDL_mixer`'s post-mix thread on SDL2/SDL3) with a real `SDL_mutex` guarding `g_voice_stream` in `postmix_spectrum_cb`, `is_voice_playing`, `stop_voice`, and `play_voice`.
+- **Accurate Stats read percentage:** updated `kTotalScriptLines` from `39,292` (leftover *Yosuga no Sora* count) to **`16,097`** (*Haruka na Sora*), so reading the full game reaches **`100.0%`**.
+
+### Verified (Full End-to-End QA)
+
+- **All 114 scenarios played through end-to-end** in headless engine test (`32,156` advances, `4,089` rendered frames, `0` crashes, `0` failed loads).
+- **All 11 Flowchart nodes verified** (`Sora After`, `Yahiro Route`, `Kozue Route`, `Countdown`, `Karaoke`, `Web Ep 1–6`).
+- **Save/Load slot 1 verified** (`save=1 load=1`, resumes right at next line `pc=18` after `pc=16`).
+- **Media integrity:** `0` corrupt PNGs (`433` BG/CG + `1,803` sprites), `0` corrupt OGGs (`28` BGM + `120` SFX + `8,433` `voice.pak` entries), `0` missing disk/voice refs, `0` non-ASCII speaker names, `0` text leaks, and intact `movies/haruka/video.lrmv` (`85.6 MB`, `1,921` frames) + `audio.ogg` (`2.0 MB`).
+
+---
+
 ## v0.1.1
 
 ### Fixed

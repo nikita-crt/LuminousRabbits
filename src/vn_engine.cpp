@@ -235,6 +235,21 @@ struct VoiceStream {
 };
 
 VoiceStream *g_voice_stream = nullptr;
+SDL_mutex *g_voice_mtx = nullptr;
+
+inline void ensure_voice_mutex() {
+    if (g_voice_mtx == nullptr) g_voice_mtx = SDL_CreateMutex();
+}
+
+struct VoiceLock {
+    VoiceLock() {
+        ensure_voice_mutex();
+        if (g_voice_mtx != nullptr) SDL_LockMutex(g_voice_mtx);
+    }
+    ~VoiceLock() {
+        if (g_voice_mtx != nullptr) SDL_UnlockMutex(g_voice_mtx);
+    }
+};
 
 static int clamp_s16(int v) {
     if (v > 32767) return 32767;
@@ -291,7 +306,11 @@ void postmix_spectrum_cb(void *, Uint8 *stream, int len) {
     const int bytes_per_frame = g_mix_channels * static_cast<int>(sizeof(std::int16_t));
     const int frames = len / bytes_per_frame;
     auto *pcm = reinterpret_cast<std::int16_t *>(stream);
-    mix_voice_stream_into(pcm, frames, g_mix_channels, g_mix_freq);
+    if (g_voice_mtx != nullptr) {
+        SDL_LockMutex(g_voice_mtx);
+        mix_voice_stream_into(pcm, frames, g_mix_channels, g_mix_freq);
+        SDL_UnlockMutex(g_voice_mtx);
+    }
     audio_spectrum_feed_pcm(pcm, frames, g_mix_channels, g_mix_freq);
 }
 
@@ -808,9 +827,10 @@ bool VnEngine::is_audio_playing() const {
 bool VnEngine::is_voice_playing() const {
     if (!audio_ready_) return false;
     bool playing = false;
-    SDL_LockAudio();
-    playing = (g_voice_stream != nullptr && !g_voice_stream->finished);
-    SDL_UnlockAudio();
+    {
+        VoiceLock lock;
+        playing = (g_voice_stream != nullptr && !g_voice_stream->finished);
+    }
     return playing;
 }
 
@@ -1060,10 +1080,11 @@ void VnEngine::stop_env_se() {
 
 void VnEngine::stop_voice() {
     VoiceStream *old = nullptr;
-    SDL_LockAudio();
-    old = g_voice_stream;
-    g_voice_stream = nullptr;
-    SDL_UnlockAudio();
+    {
+        VoiceLock lock;
+        old = g_voice_stream;
+        g_voice_stream = nullptr;
+    }
     delete old;
     last_voice_dur_sec_ = 0.f;
 }
@@ -1101,10 +1122,11 @@ void VnEngine::play_voice(const std::string &name) {
     last_voice_dur_sec_ = next->duration_sec;
     apply_volumes();
     VoiceStream *old = nullptr;
-    SDL_LockAudio();
-    old = g_voice_stream;
-    g_voice_stream = next;
-    SDL_UnlockAudio();
+    {
+        VoiceLock lock;
+        old = g_voice_stream;
+        g_voice_stream = next;
+    }
     delete old;
 }
 
