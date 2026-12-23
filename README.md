@@ -1,91 +1,82 @@
 <div align="center">
-  <img src="docs/assets/luminous-rabbits.png" width="220" alt="Luminous Rabbits logo — twin black and white bunnies">
 
-  # Luminous Rabbits
+<img src="docs/assets/luminous-rabbits.png" alt="Luminous Rabbits logo" width="160">
 
-  **Bring your legal PC copy of *Haruka na Sora* to PlayStation Portable (PSP), PPSSPP, Windows, and Linux.**
+# Luminous Rabbits
 
-  Built on the **Luminous Rabbit** C++/SDL2 visual novel runtime — zero copyrighted game assets included.
+Bring your legal PC copy of **Haruka na Sora** (Entis GLS `.noa`) to **PSP**, **PPSSPP**, **Windows**, and **Linux**.
+
+![Platform](https://img.shields.io/badge/platform-PSP%20%7C%20PPSSPP%20%7C%20Windows%20%7C%20Linux-informational)
+![Engine](https://img.shields.io/badge/engine-C%2B%2B17%20%2F%20SDL2-00599C)
+![Version](https://img.shields.io/badge/version-v0.1.7-blue)
+![Assets](https://img.shields.io/badge/game%20files-not%20included-green)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 </div>
+
+> [!CAUTION]
+> **18+ / NSFW & Sensitive Content Warning**
+>
+> *Haruka na Sora* is an adult visual novel / fan-disc (**18+ / NSFW**) containing sexually explicit scenes and **sensitive themes** (including incestuous relationships, grief/loss, and mature dramatic situations).
+>
+> This repository contains **ZERO copyrighted, NSFW, or explicit game content** — only original MIT-licensed engine code, conversion tools, open-source fonts, documentation, and original branding. You must supply your own legally obtained PC copy to build and run it.
 
 ---
 
 ## Screenshots
 
-| Home Menu | Route Flowchart |
-| :---: | :---: |
-| ![Home Menu](docs/screenshots/home-menu.png) | ![Route Flowchart](docs/screenshots/flowchart.png) |
-| **Gameplay — Sora After** | **Gameplay — Kozue Route** |
-| ![Sora After Gameplay](docs/screenshots/gameplay-sora-after.png) | ![Kozue Route Gameplay](docs/screenshots/gameplay-kozue.png) |
-| **History & Opening Movies** | **Music Player (28 BGM · 120 SFX)** |
-| ![History Room](docs/screenshots/room-history.png) | ![Music Player](docs/screenshots/room-music.png) |
+<p align="center">
+  <img src="docs/screenshots/home-menu.png" width="48%" alt="Home Menu">
+  <img src="docs/screenshots/flowchart.png" width="48%" alt="Route Flowchart">
+</p>
+<p align="center">
+  <img src="docs/screenshots/gameplay-sora-after.png" width="48%" alt="Gameplay — Sora After">
+  <img src="docs/screenshots/gameplay-kozue.png" width="48%" alt="Gameplay — Kozue Route">
+</p>
 
 ---
 
-## What is this?
+## Features & Specs
 
-*Haruka na Sora* (Sphere, 2009) uses the **Entis GLS / Cotopha** engine (`.noa`, `.eri`, `.mio`, `.mei`, `Haruka.csx`). **Luminous Rabbits** converts your local PC copy (Physical Edition, with optional English patch) into compact PSP-ready data running on the full Luminous Rabbit engine:
+- **114 scenarios** compiled from `system/Haruka.csx` → `scripts/*.lrvn` (`16,097` lines, *Sora After*, *Yahiro*, *Kozue*, *Countdown*, *Karaoke*, *Web Episodes 1–6*)
+- **433 backgrounds & CGs** (`480×272`) + **1,803 sprites** from `data1.noa` / `data2.noa`
+- **148 BGM/SFX tracks** + **8,433 voice lines** packed in `voice.pak` (`LRPK v1`)
+- **Themes:** *Sora Summer* & *Twilight Haruka* · **PC Original** frosted sky-blue text box
+- **36 save slots**, backlog w/ voice replay, auto/skip/rollback, flowchart, Digital Museum & WAV export
 
-- **114 scenarios** compiled directly from `system/Haruka.csx` → `scripts/*.lrvn` (`16,097` dialogue lines, `8,087` voiced lines)
-- **433 backgrounds & Event CGs** from `data1.noa` (resized cleanly to `480×272`)
-- **1,803 character sprites** from `data2.noa` (transparent RGBA, bottom-aligned to `272 px`)
-- **148 BGM & SFX tracks** from `sound.noa` → `.ogg`
-- **8,433 voice lines** from `voice.noa` → single fast `voice.pak` (`LRPK v1`)
-- Full engine features inherited from Luminous Rabbit: **36 save slots**, backlog with voice replay, auto-mode, skip mode, CG gallery & wallpaper export, music player & WAV export, themes, Original PC / Luminous dialogue box styles, controls remapping, and crash logging.
+- **Converter:** Python + bundled MIT `EntisCli.exe` (Linux AppImage requires `mono`; Windows bundles everything + `ffmpeg`)
+- **Right-aligned XMB art:** `PIC1.PNG` (`480×272`) keeps the left side clear so the PSP XMB game icon never covers the title or logo.
 
-## Routes & Episodes
+## Quick Setup
 
-- **Sora After** (`sc00_a001`)
-- **Yahiro Route** (`sc00_g001`)
-- **Kozue Route** (`sc00_h001`)
-- **Countdown** (`sccountdown`)
-- **Karaoke** (`sckaraoke`)
-- **Web Episodes 1–6** (`scweb01`–`scweb06`)
+Download the latest release from **[GitHub Releases](https://github.com/nikita-crt/LuminousRabbits/releases/latest)**:
 
-## Quick Setup (GUI Installer)
+- **Windows:** extract `LuminousRabbits-Windows-and-PSP.zip` and run **`LuminousRabbitsSetup.exe`** (includes PC player + `EBOOT.PBP`).
+- **Linux:** download **`LuminousRabbitsSetup-x86_64.AppImage`**, run `chmod +x LuminousRabbitsSetup-x86_64.AppImage`, and launch it (bundles **`EBOOT.PBP`** inside!).
+- **Update existing PSP install in one click:** use **[Luminous Hub](https://github.com/nikita-crt/LuminousHub/releases/latest)**.
 
-Download the latest release from [GitHub Releases](https://github.com/nikita-crt/LuminousRabbits/releases):
-
-- **Windows:** extract `LuminousRabbits-Windows-and-PSP.zip` and run **`LuminousRabbitsSetup.exe`** (`EntisCli.exe`, `ffmpeg`, `LuminousRabbits.exe`, and `EBOOT.PBP` are bundled!).
-- **Linux:** download **`LuminousRabbitsSetup-x86_64.AppImage`**, mark it executable (`chmod +x LuminousRabbitsSetup-x86_64.AppImage`), and launch it. *(Requires `mono` installed to run the bundled MIT `EntisCli.exe` decoder.)*
-- **PSP / PPSSPP:** select your **Haruka na Sora** PC folder (`data1.noa`, `data2.noa`, `sound.noa`, `system/Haruka.csx`, plus optional `voice.noa`), click **Detect PSP** (auto-targets `PSP/GAME/LuminousRabbits`), and hit **Convert & Prepare**.
-
-The installer converts everything on your fast PC drive first and copies the finished `data/` pack sequentially to your PSP Memory Stick (with `EBOOT.PBP`).
-
-## Building from Source
-
-### Native Linux (for testing)
+### CLI Conversion
 
 ```bash
-mkdir -p build
-g++ -std=c++17 -O2 -Wall -Wextra -Isrc \
-  src/main.cpp src/museum.cpp src/music_player.cpp src/pak_archive.cpp \
-  src/soft_ui.cpp src/theme.cpp src/vn_engine.cpp \
-  $(pkg-config --cflags --libs sdl2 SDL2_ttf SDL2_image SDL2_mixer vorbisfile vorbis ogg) \
-  -lz -pthread -lm -o build/LuminousRabbits
+python3 tools/build_haruka_data.py --game-dir "/path/to/Haruka na Sora" --work "/path/to/work_dir"
 ```
 
-### Converting Your Legal Copy (CLI)
+---
 
-Compile the MIT-licensed Entis CLI decoder (one time):
+## Luminous Series
 
-```bash
-cd tools/entis
-mcs -unsafe -optimize+ -out:EntisCli.exe EntisCli.cs EriReader.cs ErisaMatrix.cs ErisaNemesis.cs MioDecoder.cs
-```
+| Project | Target | Themes | Latest |
+| --- | --- | --- | --- |
+| **[Luminous Rabbit](https://github.com/nikita-crt/LuminousRabbit)** | *Yosuga no Sora* (KiriKiri 2) | Sora Summer / Twilight Haruka | `v1.9.13` |
+| **[Luminous Rabbits](https://github.com/nikita-crt/LuminousRabbits)** | *Haruka na Sora* (Entis GLS) | Sora Summer / Twilight Haruka | `v0.1.7` |
+| **[Luminous Song](https://github.com/nikita-crt/LuminousSong)** | *Saya no Uta* (Nitroplus NPA) | Crimson Song / Saya Mist | `v0.1.6` |
+| **[Luminous Milk](https://github.com/nikita-crt/LuminousMilk)** | *Milk inside a bag of milk* (Ren'Py) | Milk Void / Milk Static | `v0.1.5` |
+| **[Luminous Prohibited](https://github.com/nikita-crt/LuminousProhibited)** | *euphoria* (YU-RIS v474) | Prohibited Slate / Clinical White | `v0.1.3` |
+| **[Luminous Black](https://github.com/nikita-crt/LuminousBlack)** | *Bible Black* (ActiveSoft A98) | Obsidian Gold / Crimson Ritual | `v0.1.3` |
+| **[Luminous Hub](https://github.com/nikita-crt/LuminousHub)** | All-in-one PSP `EBOOT.PBP` Updater | Detects PSP & updates all 6 | `v0.1.0` |
 
-Then build the compact `data/` pack outside this repo:
+---
 
-```bash
-python3 tools/build_haruka_data.py \
-  --game-dir "/path/to/Haruka na Sora" \
-  --work "/path/to/work_dir"
-```
+## License & Credits
 
-Copy `build/LuminousRabbits` (or `EBOOT.PBP` on PSP) alongside `psp_data/` renamed to `data/`. On PSP, place both in `ms0:/PSP/GAME/LuminousRabbits/`.
-
-## Credits & Licenses
-
-- **Luminous Rabbits** runtime and scripts: **MIT License** (`LICENSE`).
-- **Entis `.eri`/`.mio` decoders** (`tools/entis/EriReader.cs`, `ErisaMatrix.cs`, `ErisaNemesis.cs`, `MioDecoder.cs`): **MIT License**, Copyright (c) 2014–2020 morkt (`GARbro`), see `tools/entis/GARBRO_MIT_LICENSE.txt`.
-- No game assets, scripts, audio, or patches are stored in this repository.
+MIT License (`LICENSE`). *Haruka na Sora* is © Sphere. Entis decoders in `tools/entis/` © morkt (`GARbro`, MIT).
