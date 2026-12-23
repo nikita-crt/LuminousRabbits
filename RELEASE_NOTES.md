@@ -1,5 +1,14 @@
 # Luminous Rabbits Release Notes
 
+## v0.1.5
+
+### Fixed
+- **Exact save/load restoration**: `load_state_file()` now restores the exact saved dialogue line and flags without advancing past it.
+- **Setup GUI**: lazy `tkinter` import (CLI works without `libtk8.6.so`) and hardened `resolve_install_target()` for SD cards labeled `PSP`.
+- **Docs**: corrected save slot count from 35 to 36 to match `kSaveSlotCount = 36`.
+
+---
+
 ## v0.1.4
 
 ### Added

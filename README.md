@@ -31,7 +31,7 @@
 - **1,803 character sprites** from `data2.noa` (transparent RGBA, bottom-aligned to `272 px`)
 - **148 BGM & SFX tracks** from `sound.noa` → `.ogg`
 - **8,433 voice lines** from `voice.noa` → single fast `voice.pak` (`LRPK v1`)
-- Full engine features inherited from Luminous Rabbit: **35 save slots**, backlog with voice replay, auto-mode, skip mode, CG gallery & wallpaper export, music player & WAV export, themes, Original PC / Luminous dialogue box styles, controls remapping, and crash logging.
+- Full engine features inherited from Luminous Rabbit: **36 save slots**, backlog with voice replay, auto-mode, skip mode, CG gallery & wallpaper export, music player & WAV export, themes, Original PC / Luminous dialogue box styles, controls remapping, and crash logging.
 
 ## Routes & Episodes
 

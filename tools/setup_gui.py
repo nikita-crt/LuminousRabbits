@@ -19,9 +19,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
 from urllib.request import Request, urlopen
 
@@ -29,7 +27,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.4"
+APP_VERSION = "0.1.5"
 GITHUB_REPO = "nikita-crt/LuminousRabbits"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -170,6 +168,10 @@ def detect_psp_roots() -> list[Path]:
 def resolve_install_target(raw_path: Path) -> tuple[Path, bool]:
     if _is_psp_root(raw_path):
         return raw_path / "PSP" / "GAME" / GAME_FOLDER_NAME, True
+    if raw_path.name.upper() == "GAME" and _is_psp_root(raw_path.parent):
+        return raw_path.parent / "PSP" / "GAME" / GAME_FOLDER_NAME, True
+    if raw_path.parent.name.upper() == "GAME" and _is_psp_root(raw_path.parent.parent):
+        return raw_path.parent.parent / "PSP" / "GAME" / raw_path.name, True
     if raw_path.name.upper() == "PSP" and (raw_path / "GAME").is_dir():
         return raw_path / "GAME" / GAME_FOLDER_NAME, True
     if raw_path.name.upper() == "GAME" and raw_path.parent.name.upper() == "PSP":
@@ -340,6 +342,8 @@ def open_folder(path: Path) -> None:
 
 
 def launch_gui() -> int:
+    import tkinter as tk
+    from tkinter import filedialog, messagebox, ttk
     BG = "#EEF6FF"
     HEADER = "#4A86E8"
     TEXT = "#1D2D44"
