@@ -1,8 +1,8 @@
 name: Build & Release
 
-# Builds PSP EBOOT.PBP, Linux AppImage, native Windows LuminousRabbit.exe, and
-# the Sora Summer GUI converter (LuminousRabbitSetup.exe). ZERO copyrighted game
-# files are ever built, bundled, or uploaded — players supply their own legal PC copy.
+# Builds PSP EBOOT.PBP, Linux LuminousRabbits player, and Windows LuminousRabbits.exe.
+# ZERO copyrighted game files are ever built, bundled, or uploaded — players supply
+# their own legal PC copy of Haruka na Sora.
 
 on:
   push:
@@ -38,7 +38,7 @@ jobs:
           path: build/EBOOT.PBP
 
   windows-build:
-    name: Windows (LuminousRabbit.exe + Setup.exe)
+    name: Windows (LuminousRabbits.exe)
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -59,90 +59,55 @@ jobs:
             mingw-w64-ucrt-x86_64-SDL2_mixer
             mingw-w64-ucrt-x86_64-libvorbis
 
-      - name: Build tlg2png.exe & LuminousRabbit.exe
+      - name: Build LuminousRabbits.exe
         shell: msys2 {0}
         run: |
           mkdir -p dist_win/pc_bin
-          gcc -O3 -Wall -Wextra tools/tlg2png.c -lpng -lz -o dist_win/tlg2png.exe
           g++ -std=c++17 -O2 -Wall -Wextra -mwindows \
             src/main.cpp src/museum.cpp src/music_player.cpp \
             src/pak_archive.cpp src/soft_ui.cpp src/theme.cpp src/vn_engine.cpp \
-            $(pkg-config --cflags --libs sdl2 SDL2_ttf SDL2_image SDL2_mixer vorbisfile) -lz \
-            -o dist_win/pc_bin/LuminousRabbit.exe
-          # Collect runtime DLL dependencies for both binaries (zero manual installs!)
-          ldd dist_win/tlg2png.exe | awk '/\/ucrt64\/bin\// {print $3}' | sort -u | xargs -r cp -t dist_win/
-          ldd dist_win/pc_bin/LuminousRabbit.exe | awk '/\/ucrt64\/bin\// {print $3}' | sort -u | xargs -r cp -t dist_win/pc_bin/
-          ls -lh dist_win/tlg2png.exe dist_win/pc_bin/LuminousRabbit.exe
-
-      - name: Set up Python & build LuminousRabbitSetup.exe
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Bundle GUI installer with PyInstaller
-        shell: pwsh
-        run: |
-          python -m pip install --upgrade pip pillow pyinstaller certifi imageio-ffmpeg
-          python -c "from PIL import Image; Image.open('assets/logo_120.png').convert('RGBA').save('assets/logo.ico', sizes=[(16,16),(32,32),(48,48),(64,64),(128,128)])"
-          pyinstaller --noconfirm --onefile --windowed `
-            --name LuminousRabbitSetup `
-            --icon assets/logo.ico `
-            --collect-data certifi `
-            --collect-binaries imageio_ffmpeg `
-            --hidden-import imageio_ffmpeg `
-            --add-data "tools/xp3_extract.py;." `
-            --add-data "tools/kag_compile.py;." `
-            --add-data "tools/build_psp_data.py;." `
-            --add-data "tools/pack_pak.py;." `
-            --add-data "tools/pack_movie.py;." `
-            --add-data "tools/convert_movies.py;." `
-            --add-data "assets/logo_120.png;." `
-            --add-binary "dist_win/tlg2png.exe;." `
-            --add-binary "dist_win/*.dll;." `
-            tools/setup_gui.py
-          Copy-Item dist/LuminousRabbitSetup.exe dist_win/LuminousRabbitSetup.exe
-          Remove-Item dist_win/tlg2png.exe, dist_win/*.dll -Force
-          Remove-Item assets/logo.ico -Force -ErrorAction SilentlyContinue
+            $(pkg-config --cflags --libs sdl2 SDL2_ttf SDL2_image SDL2_mixer vorbisfile vorbis ogg) -lz \
+            -o dist_win/pc_bin/LuminousRabbits.exe
+          ldd dist_win/pc_bin/LuminousRabbits.exe | awk '/\/ucrt64\/bin\// {print $3}' | sort -u | xargs -r cp -t dist_win/pc_bin/
+          ls -lh dist_win/pc_bin/LuminousRabbits.exe
 
       - uses: actions/upload-artifact@v4
         with:
           name: windows-bundle
           path: dist_win
 
-  linux-appimage:
-    name: Linux (Setup Installer AppImage)
-    # Oldest supported runner so the AppImage works on glibc >= 2.35 distros.
+  linux-build:
+    name: Linux (LuminousRabbits)
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install SDL2, Python/Tk & AppImage build dependencies
+      - name: Install SDL2 & codec dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config curl file libglib2.0-0 libpng-dev zlib1g-dev \
-            python3 python3-pip python3-tk \
+            build-essential pkg-config zlib1g-dev \
             libsdl2-dev libsdl2-ttf-dev libsdl2-image-dev libsdl2-mixer-dev libvorbis-dev
-          python3 -m pip install --upgrade pip pillow pyinstaller certifi imageio-ffmpeg
 
-      - name: Build LuminousRabbitSetup-x86_64.AppImage
+      - name: Build LuminousRabbits
         run: |
-          chmod +x packaging/appimage/build.sh
-          APPIMAGE_EXTRACT_AND_RUN=1 packaging/appimage/build.sh out/appimage
-
-      - name: Smoke-test AppImage
-        run: |
-          APPIMAGE_EXTRACT_AND_RUN=1 out/appimage/LuminousRabbitSetup-x86_64.AppImage --version
-          APPIMAGE_EXTRACT_AND_RUN=1 out/appimage/LuminousRabbitSetup-x86_64.AppImage --help
+          mkdir -p dist_linux
+          g++ -std=c++17 -O2 -Wall -Wextra -Isrc \
+            src/main.cpp src/museum.cpp src/music_player.cpp \
+            src/pak_archive.cpp src/soft_ui.cpp src/theme.cpp src/vn_engine.cpp \
+            $(pkg-config --cflags --libs sdl2 SDL2_ttf SDL2_image SDL2_mixer vorbisfile vorbis ogg) \
+            -lz -pthread -lm -o dist_linux/LuminousRabbits
+          ./dist_linux/LuminousRabbits --version
+          ls -lh dist_linux/LuminousRabbits
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-appimage
-          path: out/appimage/LuminousRabbitSetup-x86_64.AppImage
+          name: linux-player
+          path: dist_linux/LuminousRabbits
 
   release:
     name: Package & Release
-    needs: [psp, windows-build, linux-appimage]
+    needs: [psp, windows-build, linux-build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -159,55 +124,26 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: linux-appimage
-          path: appimage
+          name: linux-player
+          path: linux
 
       - name: Zip Windows + PSP bundle (engine only, zero game assets)
         run: |
-          ls -la bundle
-          ls -la bundle/pc_bin
-          cd bundle && zip -r ../LuminousRabbit-Windows-and-PSP.zip .
-          ls -lh ../LuminousRabbit-Windows-and-PSP.zip
+          cd bundle && zip -r ../LuminousRabbits-Windows-and-PSP.zip .
+          ls -lh ../LuminousRabbits-Windows-and-PSP.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: LuminousRabbit-Windows-and-PSP
-          path: LuminousRabbit-Windows-and-PSP.zip
-
-      - uses: actions/checkout@v4
-        if: startsWith(github.ref, 'refs/tags/v')
-        with:
-          path: notes_repo
-          sparse-checkout: RELEASE_NOTES.md
-          sparse-checkout-cone-mode: false
-
-      - name: Extract formatted release notes
-        if: startsWith(github.ref, 'refs/tags/v')
-        id: notes
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          VER="${TAG#v}"
-          echo "name=Luminous Rabbit ${VER}" >> "$GITHUB_OUTPUT"
-          python3 - "$TAG" <<'PY'
-          import re, sys
-          from pathlib import Path
-          tag = sys.argv[1]
-          p = Path("notes_repo/RELEASE_NOTES.md")
-          txt = p.read_text(encoding="utf-8") if p.is_file() else ""
-          m = re.search(rf"^## {re.escape(tag)}\s*\n(.*?)(?=^---\s*$|^## v|\Z)", txt, re.M | re.S)
-          body = m.group(1).strip() if m else ""
-          Path("release_body.md").write_text(body, encoding="utf-8")
-          print(f"Extracted {len(body)} chars for {tag}")
-          PY
+          name: LuminousRabbits-Windows-and-PSP
+          path: LuminousRabbits-Windows-and-PSP.zip
 
       - name: Attach to GitHub Release on version tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          name: ${{ steps.notes.outputs.name }}
-          body_path: release_body.md
-          generate_release_notes: false
+          name: Luminous Rabbits ${{ github.ref_name }}
+          generate_release_notes: true
           files: |
             bundle/EBOOT.PBP
-            LuminousRabbit-Windows-and-PSP.zip
-            appimage/LuminousRabbitSetup-x86_64.AppImage
+            LuminousRabbits-Windows-and-PSP.zip
+            linux/LuminousRabbits
