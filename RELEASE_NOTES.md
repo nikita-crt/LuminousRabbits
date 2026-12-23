@@ -1,5 +1,13 @@
 # Luminous Rabbits Release Notes
 
+## v0.1.3
+
+### Added
+
+- **Bundled `EBOOT.PBP` inside Linux AppImage:** `LuminousRabbitsSetup-x86_64.AppImage` now bundles the matching PSP `EBOOT.PBP` inside `usr/bin/EBOOT.PBP`, so selecting your PSP auto-installs **both `data/` and `EBOOT.PBP`** into `PSP/GAME/LuminousRabbits/` just like the Windows installer.
+
+---
+
 ## v0.1.2
 
 ### Fixed

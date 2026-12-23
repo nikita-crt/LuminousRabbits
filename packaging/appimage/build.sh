@@ -106,6 +106,14 @@ mv "$SETUP_STAGE/dist/LuminousRabbitsSetup" "$APPDIR/usr/lib/setup"
 cp "$WORK/EntisCli.exe" "$APPDIR/usr/bin/EntisCli.exe"
 chmod +x "$APPDIR/usr/lib/setup/LuminousRabbitsSetup"
 
+if [[ -n "${EBOOT_PATH:-}" && -f "$EBOOT_PATH" ]]; then
+  cp "$EBOOT_PATH" "$APPDIR/usr/bin/EBOOT.PBP"
+  echo "Bundled EBOOT.PBP from $EBOOT_PATH"
+elif [[ -f "$ROOT/build/EBOOT.PBP" ]]; then
+  cp "$ROOT/build/EBOOT.PBP" "$APPDIR/usr/bin/EBOOT.PBP"
+  echo "Bundled EBOOT.PBP from $ROOT/build/EBOOT.PBP"
+fi
+
 cat > "$APPDIR/AppRun" <<'EOF'
 #!/bin/sh
 HERE="$(dirname "$(readlink -f "$0")")"
