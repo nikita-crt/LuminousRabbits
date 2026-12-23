@@ -1,5 +1,15 @@
 # Luminous Rabbits Release Notes
 
+## v0.1.1
+
+### Fixed
+
+- **Complete *Haruka na Sora* / Entis GLS UI text pass:** replaced remaining *Yosuga no Sora* / KiriKiri / `.xp3` strings across the **History**, **Scripts**, and **Stats** museum rooms with accurate *Haruka na Sora* details (`system/Haruka.csx`, `data1.noa`, `data2.noa`, `sound.noa`, `voice.noa`, real sizes & counts).
+- **Installer & start-route text:** updated `Play` start reference from `00_z000` to `sc00_a001` (Sora After) and fixed `LuminousRabbitSetup` → **`LuminousRabbitsSetup`** inside the **VN Engine Status** and **Optional Add-Ons** notices.
+- **Kozue / Class Rep dialogue tint:** added dedicated dialogue text coloring for Kozue in `vn_engine.cpp`.
+
+---
+
 ## v0.1.0
 
 First public release of **Luminous Rabbits** — bring your legal PC copy of *Haruka na Sora* (Sphere, 2009 / Entis GLS) to **PSP**, **PPSSPP**, **Windows**, and **Linux** with zero copyrighted assets included.
