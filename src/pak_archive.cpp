@@ -16,7 +16,8 @@ std::uint32_t read_u32_le(const std::uint8_t *p) {
 }
 
 std::uint64_t read_u64_le(const std::uint8_t *p) {
-    return static_cast<std::uint64_t>(read_u32_le(p)) | (static_cast<std::uint64_t>(read_u32_le(p + 4)) << 32);
+    return static_cast<std::uint64_t>(read_u32_le(p)) |
+           (static_cast<std::uint64_t>(read_u32_le(p + 4)) << 32);
 }
 
 bool seek_abs(std::FILE *fp, std::uint64_t pos) {
@@ -29,9 +30,11 @@ bool seek_abs(std::FILE *fp, std::uint64_t pos) {
 #endif
 }
 
-}  // namespace
+} // namespace
 
-PakArchive::~PakArchive() { close(); }
+PakArchive::~PakArchive() {
+    close();
+}
 
 void PakArchive::close() {
     if (fp_ != nullptr) {
@@ -45,7 +48,8 @@ void PakArchive::close() {
 bool PakArchive::open(const std::string &path) {
     close();
     std::FILE *fp = std::fopen(path.c_str(), "rb");
-    if (fp == nullptr) return false;
+    if (fp == nullptr)
+        return false;
 
     std::uint8_t hdr[24];
     if (std::fread(hdr, 1, sizeof hdr, fp) != sizeof hdr) {
@@ -110,7 +114,8 @@ bool PakArchive::open(const std::string &path) {
 }
 
 bool PakArchive::read(const std::string &lower_stem, std::vector<std::uint8_t> &out) const {
-    if (fp_ == nullptr || entries_.empty() || lower_stem.empty()) return false;
+    if (fp_ == nullptr || entries_.empty() || lower_stem.empty())
+        return false;
 
     std::size_t lo = 0;
     std::size_t hi = entries_.size();
@@ -119,11 +124,14 @@ bool PakArchive::read(const std::string &lower_stem, std::vector<std::uint8_t> &
         const PakEntry &e = entries_[mid];
         const int cmp = std::memcmp(name_pool_.data() + e.name_off, lower_stem.data(),
                                     std::min<std::size_t>(e.name_len, lower_stem.size()));
-        const int full_cmp = (cmp != 0) ? cmp
-                                        : (e.name_len < lower_stem.size() ? -1 : (e.name_len > lower_stem.size() ? 1 : 0));
+        const int full_cmp =
+            (cmp != 0) ? cmp
+                       : (e.name_len < lower_stem.size() ? -1 : (e.name_len > lower_stem.size() ? 1 : 0));
         if (full_cmp == 0) {
-            if (e.size == 0 || e.size > 16u * 1024u * 1024u) return false;
-            if (!seek_abs(fp_, e.offset)) return false;
+            if (e.size == 0 || e.size > 16u * 1024u * 1024u)
+                return false;
+            if (!seek_abs(fp_, e.offset))
+                return false;
             out.resize(e.size);
             if (std::fread(out.data(), 1, e.size, fp_) != e.size) {
                 out.clear();
@@ -131,10 +139,12 @@ bool PakArchive::read(const std::string &lower_stem, std::vector<std::uint8_t> &
             }
             return true;
         }
-        if (full_cmp < 0) lo = mid + 1;
-        else hi = mid;
+        if (full_cmp < 0)
+            lo = mid + 1;
+        else
+            hi = mid;
     }
     return false;
 }
 
-}  // namespace lr
+} // namespace lr

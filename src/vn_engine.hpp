@@ -33,8 +33,8 @@ struct Instruction {
 struct CharSlot {
     std::string file;
     SDL_Texture *texture{};
-    int x{};          // center X in 800x600 space
-    int y{};          // offset Y in 800x600 space
+    int x{}; // center X in 800x600 space
+    int y{}; // offset Y in 800x600 space
     int w{};
     int h{};
     int bottom_pad{}; // Transparent rows below lowest visible pixel (keeps flat cut flush to bottom)
@@ -100,43 +100,87 @@ constexpr int kSaveSlotCount = 36;
 constexpr std::size_t kTotalScriptLines = 16097;
 
 class VnEngine {
-public:
+  public:
     VnEngine(SDL_Renderer *renderer, const std::string &data_dir);
     ~VnEngine();
 
-    [[nodiscard]] bool has_data() const { return !scenarios_.empty(); }
-    [[nodiscard]] const std::string &data_dir() const { return data_dir_; }
-    [[nodiscard]] std::size_t scenario_count() const { return scenarios_.size(); }
-    [[nodiscard]] const std::vector<std::string> &scenarios() const { return scenarios_; }
-    [[nodiscard]] const std::string &current_scenario() const { return current_scenario_; }
-    [[nodiscard]] const std::string &current_bg_name() const { return bg_name_; }
-    [[nodiscard]] bool audio_ready() const { return audio_ready_; }
-
-    [[nodiscard]] bool choosing() const { return choosing_; }
-    [[nodiscard]] bool backlog_open() const { return backlog_open_; }
-    [[nodiscard]] std::size_t backlog_size() const { return backlog_.size(); }
-    [[nodiscard]] bool auto_mode() const { return auto_mode_; }
-    [[nodiscard]] bool skip_mode() const { return skip_mode_; }
-    [[nodiscard]] bool light_theme() const { return light_theme_; }
-
-    [[nodiscard]] std::uint64_t play_seconds() const { return play_seconds_; }
-    [[nodiscard]] std::size_t read_count() const { return read_hashes_.size(); }
-    [[nodiscard]] float read_percent() const {
-        return std::min(100.f, static_cast<float>(read_hashes_.size()) * 100.f / static_cast<float>(kTotalScriptLines));
+    [[nodiscard]] bool has_data() const {
+        return !scenarios_.empty();
     }
-    [[nodiscard]] std::size_t seen_cg_count() const { return seen_cgs_.size(); }
+    [[nodiscard]] const std::string &data_dir() const {
+        return data_dir_;
+    }
+    [[nodiscard]] std::size_t scenario_count() const {
+        return scenarios_.size();
+    }
+    [[nodiscard]] const std::vector<std::string> &scenarios() const {
+        return scenarios_;
+    }
+    [[nodiscard]] const std::string &current_scenario() const {
+        return current_scenario_;
+    }
+    [[nodiscard]] const std::string &current_bg_name() const {
+        return bg_name_;
+    }
+    [[nodiscard]] bool audio_ready() const {
+        return audio_ready_;
+    }
+
+    [[nodiscard]] bool choosing() const {
+        return choosing_;
+    }
+    [[nodiscard]] bool backlog_open() const {
+        return backlog_open_;
+    }
+    [[nodiscard]] std::size_t backlog_size() const {
+        return backlog_.size();
+    }
+    [[nodiscard]] bool auto_mode() const {
+        return auto_mode_;
+    }
+    [[nodiscard]] bool skip_mode() const {
+        return skip_mode_;
+    }
+    [[nodiscard]] bool light_theme() const {
+        return light_theme_;
+    }
+
+    [[nodiscard]] std::uint64_t play_seconds() const {
+        return play_seconds_;
+    }
+    [[nodiscard]] std::size_t read_count() const {
+        return read_hashes_.size();
+    }
+    [[nodiscard]] float read_percent() const {
+        return std::min(100.f, static_cast<float>(read_hashes_.size()) * 100.f /
+                                   static_cast<float>(kTotalScriptLines));
+    }
+    [[nodiscard]] std::size_t seen_cg_count() const {
+        return seen_cgs_.size();
+    }
     [[nodiscard]] bool is_cg_seen(const std::string &stem) const;
-    [[nodiscard]] std::size_t visited_scenario_count() const { return visited_scenarios_.size(); }
+    [[nodiscard]] std::size_t visited_scenario_count() const {
+        return visited_scenarios_.size();
+    }
     [[nodiscard]] bool is_scenario_visited(const std::string &stem) const;
 
-    void set_light_theme(bool light) { light_theme_ = light; }
+    void set_light_theme(bool light) {
+        light_theme_ = light;
+    }
     void set_textbox_prefs(const TextBoxPrefs &prefs);
-    void set_controls_prefs(const ControlsPrefs &prefs) { ctrl_prefs_ = prefs; }
-    [[nodiscard]] const std::string &current_voice() const { return voice_; }
-    [[nodiscard]] std::size_t current_pc() const { return pc_; }
+    void set_controls_prefs(const ControlsPrefs &prefs) {
+        ctrl_prefs_ = prefs;
+    }
+    [[nodiscard]] const std::string &current_voice() const {
+        return voice_;
+    }
+    [[nodiscard]] std::size_t current_pc() const {
+        return pc_;
+    }
     void set_theme(const UiTheme *theme) {
         active_theme_ = theme;
-        if (theme != nullptr) light_theme_ = theme->light_ui;
+        if (theme != nullptr)
+            light_theme_ = theme->light_ui;
     }
     void apply_volumes();
 
@@ -147,7 +191,9 @@ public:
     void stop_audio();
     [[nodiscard]] bool is_audio_playing() const;
     [[nodiscard]] bool is_voice_playing() const;
-    [[nodiscard]] const std::string &playing_label() const { return playing_label_; }
+    [[nodiscard]] const std::string &playing_label() const {
+        return playing_label_;
+    }
     [[nodiscard]] bool has_save_file() const;
 
     void advance();
@@ -155,7 +201,7 @@ public:
     void move_choice(int delta);
     void toggle_backlog();
     void scroll_backlog(int delta);
-    void backlog_confirm();  // jump back or replay voice of selected line
+    void backlog_confirm(); // jump back or replay voice of selected line
     void replay_voice();
     void toggle_auto_mode() {
         auto_mode_ = !auto_mode_;
@@ -175,7 +221,9 @@ public:
             show_toast("Skip Mode: Off", 1.2f);
         }
     }
-    void toggle_ui() { ui_hidden_ = !ui_hidden_; }
+    void toggle_ui() {
+        ui_hidden_ = !ui_hidden_;
+    }
     void step_scenario(int delta);
     bool jump_to_cg(const std::string &cg_stem);
     void show_toast(const std::string &msg, float duration = 1.6f);
@@ -195,7 +243,7 @@ public:
     bool delete_slot(int slot) const;
     [[nodiscard]] bool has_any_slot() const;
 
-private:
+  private:
     const std::string &str(std::uint32_t id) const;
     std::string resolve_scenario_name(const std::string &name) const;
     bool eval_condition(const std::string &expr) const;
@@ -348,4 +396,4 @@ std::string format_playtime(std::uint64_t seconds);
 std::string to_ascii_safe(const std::string &utf8);
 std::vector<std::string> wrap_text(const std::string &text, std::size_t max_cols);
 
-}  // namespace lr
+} // namespace lr

@@ -14,13 +14,15 @@ constexpr std::size_t kMaxCacheEntries = 96;
 constexpr std::size_t kMaxCacheEntries = 180;
 #endif
 
-void set_col(SDL_Renderer *r, Rgba c) { SDL_SetRenderDrawColor(r, c.r, c.g, c.b, c.a); }
+void set_col(SDL_Renderer *r, Rgba c) {
+    SDL_SetRenderDrawColor(r, c.r, c.g, c.b, c.a);
+}
 
 std::uint32_t pack_rgba(Rgba c) {
     return (std::uint32_t{c.r} << 24) | (std::uint32_t{c.g} << 16) | (std::uint32_t{c.b} << 8) | c.a;
 }
 
-}  // namespace
+} // namespace
 
 SoftText &soft_text() {
     static SoftText instance;
@@ -28,7 +30,9 @@ SoftText &soft_text() {
 }
 
 SoftText::SoftText() = default;
-SoftText::~SoftText() { shutdown(); }
+SoftText::~SoftText() {
+    shutdown();
+}
 
 bool SoftText::init(SDL_Renderer *renderer) {
     renderer_ = renderer;
@@ -50,25 +54,29 @@ void SoftText::begin_frame() {
     // Safe point right after SDL_RenderPresent(): flush deferred texture frees so PSP GU
     // never samples a destroyed glyph mid-frame.
     for (SDL_Texture *tex : pending_destroy_) {
-        if (tex != nullptr) SDL_DestroyTexture(tex);
+        if (tex != nullptr)
+            SDL_DestroyTexture(tex);
     }
     pending_destroy_.clear();
 }
 
 void SoftText::clear_cache() {
     for (auto &kv : cache_) {
-        if (kv.second.tex != nullptr) SDL_DestroyTexture(kv.second.tex);
+        if (kv.second.tex != nullptr)
+            SDL_DestroyTexture(kv.second.tex);
     }
     cache_.clear();
     for (SDL_Texture *tex : pending_destroy_) {
-        if (tex != nullptr) SDL_DestroyTexture(tex);
+        if (tex != nullptr)
+            SDL_DestroyTexture(tex);
     }
     pending_destroy_.clear();
 }
 
 void SoftText::set_gui_font(FontKind body_kind, int size_delta, bool apply_to_titles) {
     size_delta = std::max(0, std::min(4, size_delta));
-    if (gui_body_kind_ == body_kind && gui_size_delta_ == size_delta && gui_apply_titles_ == apply_to_titles) {
+    if (gui_body_kind_ == body_kind && gui_size_delta_ == size_delta &&
+        gui_apply_titles_ == apply_to_titles) {
         return;
     }
     gui_body_kind_ = body_kind;
@@ -82,29 +90,35 @@ int SoftText::eff_size(int base_size) const {
 }
 
 FontKind SoftText::eff_kind(FontKind requested) const {
-    if (requested == FontKind::Title) return gui_apply_titles_ ? gui_body_kind_ : FontKind::Title;
-    if (requested == FontKind::Body) return gui_body_kind_;
+    if (requested == FontKind::Title)
+        return gui_apply_titles_ ? gui_body_kind_ : FontKind::Title;
+    if (requested == FontKind::Body)
+        return gui_body_kind_;
     return requested;
 }
 
 void SoftText::shutdown() {
     clear_cache();
     for (auto &kv : fonts_) {
-        if (kv.second != nullptr) TTF_CloseFont(kv.second);
+        if (kv.second != nullptr)
+            TTF_CloseFont(kv.second);
     }
     fonts_.clear();
     if (ready_) {
-        if (TTF_WasInit() != 0) TTF_Quit();
+        if (TTF_WasInit() != 0)
+            TTF_Quit();
         ready_ = false;
     }
     renderer_ = nullptr;
 }
 
 TTF_Font *SoftText::get_font(int size, FontKind kind) {
-    if (!ready_) return nullptr;
+    if (!ready_)
+        return nullptr;
     const auto key = std::make_pair(size, kind);
     auto it = fonts_.find(key);
-    if (it != fonts_.end()) return it->second;
+    if (it != fonts_.end())
+        return it->second;
 
     const void *mem = nullptr;
     int mem_sz = 0;
@@ -128,7 +142,8 @@ TTF_Font *SoftText::get_font(int size, FontKind kind) {
         break;
     }
     SDL_RWops *rw = SDL_RWFromConstMem(mem, mem_sz);
-    if (rw == nullptr) return nullptr;
+    if (rw == nullptr)
+        return nullptr;
     TTF_Font *font = TTF_OpenFontRW(rw, 1, size);
     if (font != nullptr) {
         TTF_SetFontHinting(font, TTF_HINTING_NORMAL);
@@ -138,7 +153,8 @@ TTF_Font *SoftText::get_font(int size, FontKind kind) {
 }
 
 const CachedGlyph *SoftText::get_cached(const std::string &text, int size, FontKind kind, Rgba col) {
-    if (!ready_ || renderer_ == nullptr || text.empty()) return nullptr;
+    if (!ready_ || renderer_ == nullptr || text.empty())
+        return nullptr;
     TextCacheKey key{text, size, kind, pack_rgba(col)};
     auto it = cache_.find(key);
     if (it != cache_.end()) {
@@ -152,7 +168,8 @@ const CachedGlyph *SoftText::get_cached(const std::string &text, int size, FontK
         std::size_t evicted = 0;
         for (auto vit = cache_.begin(); vit != cache_.end() && evicted < 20u;) {
             if (vit->second.last_frame < frame_tick_) {
-                if (vit->second.tex != nullptr) pending_destroy_.push_back(vit->second.tex);
+                if (vit->second.tex != nullptr)
+                    pending_destroy_.push_back(vit->second.tex);
                 vit = cache_.erase(vit);
                 ++evicted;
             } else {
@@ -162,17 +179,20 @@ const CachedGlyph *SoftText::get_cached(const std::string &text, int size, FontK
     }
 
     TTF_Font *font = get_font(size, kind);
-    if (font == nullptr) return nullptr;
+    if (font == nullptr)
+        return nullptr;
     const SDL_Color sc{col.r, col.g, col.b, 255};
     SDL_Surface *surf = TTF_RenderUTF8_Blended(font, text.c_str(), sc);
-    if (surf == nullptr) return nullptr;
+    if (surf == nullptr)
+        return nullptr;
     SDL_Texture *tex = SDL_CreateTextureFromSurface(renderer_, surf);
     if (tex == nullptr) {
         SDL_FreeSurface(surf);
         return nullptr;
     }
     SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
-    if (col.a < 255) SDL_SetTextureAlphaMod(tex, col.a);
+    if (col.a < 255)
+        SDL_SetTextureAlphaMod(tex, col.a);
     CachedGlyph g{tex, surf->w, surf->h, frame_tick_};
     SDL_FreeSurface(surf);
     auto inserted = cache_.emplace(std::move(key), g);
@@ -182,44 +202,56 @@ const CachedGlyph *SoftText::get_cached(const std::string &text, int size, FontK
 int SoftText::measure_width(const std::string &text, int size, FontKind kind) {
     const int s = eff_size(size);
     const FontKind k = eff_kind(kind);
-    if (!ready_ || text.empty()) return static_cast<int>(text.size()) * (s * 6 / 10);
+    if (!ready_ || text.empty())
+        return static_cast<int>(text.size()) * (s * 6 / 10);
     TTF_Font *font = get_font(s, k);
-    if (font == nullptr) return 0;
+    if (font == nullptr)
+        return 0;
     int w = 0, h = 0;
-    if (TTF_SizeUTF8(font, text.c_str(), &w, &h) != 0) return 0;
+    if (TTF_SizeUTF8(font, text.c_str(), &w, &h) != 0)
+        return 0;
     return w;
 }
 
 void SoftText::draw(int x, int y, const std::string &text, Rgba col, int size, FontKind kind) {
     const CachedGlyph *g = get_cached(text, eff_size(size), eff_kind(kind), col);
-    if (g == nullptr || g->tex == nullptr) return;
+    if (g == nullptr || g->tex == nullptr)
+        return;
     SDL_Rect dst{x, y, g->w, g->h};
     SDL_RenderCopy(renderer_, g->tex, nullptr, &dst);
 }
 
-void SoftText::draw_clipped(int x, int y, const std::string &text, Rgba col, int clip_w, int size, FontKind kind) {
-    if (clip_w <= 0) return;
+void SoftText::draw_clipped(int x, int y, const std::string &text, Rgba col, int clip_w, int size,
+                            FontKind kind) {
+    if (clip_w <= 0)
+        return;
     const CachedGlyph *g = get_cached(text, eff_size(size), eff_kind(kind), col);
-    if (g == nullptr || g->tex == nullptr) return;
+    if (g == nullptr || g->tex == nullptr)
+        return;
     const int cw = std::min(g->w, clip_w);
     SDL_Rect src{0, 0, cw, g->h};
     SDL_Rect dst{x, y, cw, g->h};
     SDL_RenderCopy(renderer_, g->tex, &src, &dst);
 }
 
-void SoftText::draw_shadow(int x, int y, const std::string &text, Rgba col, Rgba shadow, int size, FontKind kind) {
-    if (shadow.a > 0) draw(x + 1, y + 1, text, shadow, size, kind);
+void SoftText::draw_shadow(int x, int y, const std::string &text, Rgba col, Rgba shadow, int size,
+                           FontKind kind) {
+    if (shadow.a > 0)
+        draw(x + 1, y + 1, text, shadow, size, kind);
     draw(x, y, text, col, size, kind);
 }
 
-void SoftText::draw_shadow_clipped(int x, int y, const std::string &text, Rgba col, Rgba shadow, int clip_w, int size,
-                                   FontKind kind) {
-    if (clip_w <= 0) return;
-    if (shadow.a > 0) draw_clipped(x + 1, y + 1, text, shadow, clip_w, size, kind);
+void SoftText::draw_shadow_clipped(int x, int y, const std::string &text, Rgba col, Rgba shadow, int clip_w,
+                                   int size, FontKind kind) {
+    if (clip_w <= 0)
+        return;
+    if (shadow.a > 0)
+        draw_clipped(x + 1, y + 1, text, shadow, clip_w, size, kind);
     draw_clipped(x, y, text, col, clip_w, size, kind);
 }
 
-void SoftText::draw_outlined(int x, int y, const std::string &text, Rgba col, Rgba outline, int size, FontKind kind) {
+void SoftText::draw_outlined(int x, int y, const std::string &text, Rgba col, Rgba outline, int size,
+                             FontKind kind) {
     if (outline.a > 0) {
         draw(x - 1, y, text, outline, size, kind);
         draw(x + 1, y, text, outline, size, kind);
@@ -230,9 +262,10 @@ void SoftText::draw_outlined(int x, int y, const std::string &text, Rgba col, Rg
     draw(x, y, text, col, size, kind);
 }
 
-void SoftText::draw_outlined_clipped(int x, int y, const std::string &text, Rgba col, Rgba outline, int clip_w,
-                                     int size, FontKind kind) {
-    if (clip_w <= 0) return;
+void SoftText::draw_outlined_clipped(int x, int y, const std::string &text, Rgba col, Rgba outline,
+                                     int clip_w, int size, FontKind kind) {
+    if (clip_w <= 0)
+        return;
     if (outline.a > 0) {
         draw_clipped(x - 1, y, text, outline, clip_w, size, kind);
         draw_clipped(x + 1, y, text, outline, clip_w, size, kind);
@@ -253,10 +286,13 @@ std::vector<std::string> SoftText::wrap_px(const std::string &text, int max_w, i
     std::string cur;
     std::size_t i = 0;
     while (i < text.size()) {
-        while (i < text.size() && text[i] == ' ') ++i;
-        if (i >= text.size()) break;
+        while (i < text.size() && text[i] == ' ')
+            ++i;
+        if (i >= text.size())
+            break;
         std::size_t j = i;
-        while (j < text.size() && text[j] != ' ' && text[j] != '\n') ++j;
+        while (j < text.size() && text[j] != ' ' && text[j] != '\n')
+            ++j;
         const std::string word = text.substr(i, j - i);
         if (cur.empty()) {
             cur = word;
@@ -276,19 +312,22 @@ std::vector<std::string> SoftText::wrap_px(const std::string &text, int max_w, i
             ++i;
         }
     }
-    if (!cur.empty()) lines.push_back(cur);
+    if (!cur.empty())
+        lines.push_back(cur);
     return lines;
 }
 
 void ui_fill(SDL_Renderer *r, int x, int y, int w, int h, Rgba c) {
-    if (w <= 0 || h <= 0) return;
+    if (w <= 0 || h <= 0)
+        return;
     SDL_Rect rc{x, y, w, h};
     set_col(r, c);
     SDL_RenderFillRect(r, &rc);
 }
 
 void ui_fill_circle(SDL_Renderer *r, int cx, int cy, int rad, Rgba c) {
-    if (rad <= 0) return;
+    if (rad <= 0)
+        return;
     set_col(r, c);
     for (int dy = -rad; dy <= rad; ++dy) {
         const int dx = static_cast<int>(std::sqrt(static_cast<float>(rad * rad - dy * dy)) + 0.5f);
@@ -298,7 +337,8 @@ void ui_fill_circle(SDL_Renderer *r, int cx, int cy, int rad, Rgba c) {
 }
 
 void ui_fill_round_rect(SDL_Renderer *r, int x, int y, int w, int h, int rad, Rgba c) {
-    if (w <= 0 || h <= 0) return;
+    if (w <= 0 || h <= 0)
+        return;
     rad = std::max(0, std::min(rad, std::min(w, h) / 2));
     if (rad == 0) {
         ui_fill(r, x, y, w, h, c);
@@ -320,7 +360,8 @@ void ui_fill_round_rect(SDL_Renderer *r, int x, int y, int w, int h, int rad, Rg
 }
 
 void ui_stroke_round_rect(SDL_Renderer *r, int x, int y, int w, int h, int rad, Rgba c) {
-    if (w <= 1 || h <= 1) return;
+    if (w <= 1 || h <= 1)
+        return;
     rad = std::max(0, std::min(rad, std::min(w, h) / 2));
     set_col(r, c);
     // Straight edges
@@ -376,9 +417,10 @@ void ui_draw_lace_divider(SDL_Renderer *r, int x, int y, int w, Rgba line_col, R
     }
 }
 
-void ui_draw_double_card(SDL_Renderer *r, int x, int y, int w, int h, int rad, Rgba bg, Rgba outer, Rgba inner,
-                         Rgba shadow) {
-    if (shadow.a > 0) ui_fill_round_rect(r, x + 2, y + 3, w, h, rad, shadow);
+void ui_draw_double_card(SDL_Renderer *r, int x, int y, int w, int h, int rad, Rgba bg, Rgba outer,
+                         Rgba inner, Rgba shadow) {
+    if (shadow.a > 0)
+        ui_fill_round_rect(r, x + 2, y + 3, w, h, rad, shadow);
     ui_fill_round_rect(r, x, y, w, h, rad, bg);
     ui_stroke_round_rect(r, x, y, w, h, rad, outer);
     if (inner.a > 0 && w > 8 && h > 8) {
@@ -387,7 +429,8 @@ void ui_draw_double_card(SDL_Renderer *r, int x, int y, int w, int h, int rad, R
 }
 
 void ui_stroke_circle(SDL_Renderer *r, int cx, int cy, int rad, Rgba c) {
-    if (rad <= 0) return;
+    if (rad <= 0)
+        return;
     set_col(r, c);
     // Midpoint circle outline with clean 1px thickness.
     int x = rad, y = 0, err = 1 - rad;
@@ -518,7 +561,8 @@ int ui_measure_prompt_bar(const std::vector<PromptItem> &items, int font_size, i
     SoftText &st = soft_text();
     int total = 0;
     for (std::size_t i = 0; i < items.size(); ++i) {
-        if (i > 0) total += item_gap;
+        if (i > 0)
+            total += item_gap;
         total += ui_btn_icon_width(items[i].icon);
         if (items[i].label != nullptr && items[i].label[0] != '\0') {
             total += 4 + st.measure_width(items[i].label, font_size, FontKind::Body);
@@ -533,7 +577,8 @@ void ui_draw_prompt_bar(SDL_Renderer *r, int x, int cy, const std::vector<Prompt
     int cur_x = x;
     const int ty = cy - (font_size + 4) / 2;
     for (std::size_t i = 0; i < items.size(); ++i) {
-        if (i > 0) cur_x += item_gap;
+        if (i > 0)
+            cur_x += item_gap;
         cur_x += ui_draw_btn_icon(r, cur_x, cy, items[i].icon);
         if (items[i].label != nullptr && items[i].label[0] != '\0') {
             cur_x += 4;
@@ -543,10 +588,10 @@ void ui_draw_prompt_bar(SDL_Renderer *r, int x, int cy, const std::vector<Prompt
     }
 }
 
-void ui_draw_prompt_bar_center(SDL_Renderer *r, int cx, int cy, const std::vector<PromptItem> &items, Rgba text_col,
-                               int font_size, int item_gap) {
+void ui_draw_prompt_bar_center(SDL_Renderer *r, int cx, int cy, const std::vector<PromptItem> &items,
+                               Rgba text_col, int font_size, int item_gap) {
     const int w = ui_measure_prompt_bar(items, font_size, item_gap);
     ui_draw_prompt_bar(r, cx - w / 2, cy, items, text_col, font_size, item_gap);
 }
 
-}  // namespace lr
+} // namespace lr

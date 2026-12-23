@@ -15,8 +15,8 @@ namespace lr {
 using UiColor = Rgba;
 
 enum class ThemeId {
-    NightRabbit = 0,  // Twilight Haruka
-    SoraSky8Bit = 1,  // Sora Summer
+    NightRabbit = 0, // Twilight Haruka
+    SoraSky8Bit = 1, // Sora Summer
 };
 
 struct StarPoint {
@@ -82,8 +82,8 @@ enum class BoxSizeId {
 };
 
 enum class BoxStyleId {
-    Luminous = 0,  // Soft lace/bow card matching the active theme
-    Original = 1,  // Original Yosuga no Sora PC frosted sky-blue strip + outlined white text
+    Luminous = 0, // Soft lace/bow card matching the active theme
+    Original = 1, // Original Yosuga no Sora PC frosted sky-blue strip + outlined white text
     Count = 2,
 };
 
@@ -96,7 +96,7 @@ enum class DisplayFontId {
 };
 
 struct TextBoxPrefs {
-    int opacity_pct{85};       // 25, 45, 65, 85, 100
+    int opacity_pct{85}; // 25, 45, 65, 85, 100
     BoxColorId color{BoxColorId::ThemeAuto};
     BoxSizeId size{BoxSizeId::Normal};
     BoxStyleId style{BoxStyleId::Luminous};
@@ -107,17 +107,17 @@ struct TextBoxPrefs {
     int text_speed{4};         // 1 (slow) .. 5 (instant), default 4 (fast)
     int auto_speed{0};         // 0 (off), 1 (slow) .. 4 (fast)
     DisplayFontId display_font{DisplayFontId::OpenSans};
-    bool color_text{true};     // subtle per-character dialogue tinting
+    bool color_text{true};      // subtle per-character dialogue tinting
     bool skip_read_only{false}; // Allow skipping unread lines out of the box (configurable)
-    bool voice_sync{true};     // Sync text reveal timing to actual voice line duration
+    bool voice_sync{true};      // Sync text reveal timing to actual voice line duration
 
     // Global GUI typography customization (applies across menus, museum, cards & dialogue)
     DisplayFontId gui_font{DisplayFontId::OpenSans};
-    int gui_font_scale{1};     // 0=Small (+0), 1=Normal (+1), 2=Large (+2), 3=X-Large (+3)
+    int gui_font_scale{1}; // 0=Small (+0), 1=Normal (+1), 2=Large (+2), 3=X-Large (+3)
     bool gui_style_titles{false};
-    bool hide_extras_notice{false};  // Suppress startup notice if voices/movies are missing
-    bool show_quick_bar{true};       // Show compact button legend under the dialogue box
-    bool show_status_pill{true};     // Show top-right scenario/Auto/Skip/Log pill
+    bool hide_extras_notice{false}; // Suppress startup notice if voices/movies are missing
+    bool show_quick_bar{true};      // Show compact button legend under the dialogue box
+    bool show_status_pill{true};    // Show top-right scenario/Auto/Skip/Log pill
 
     // Independent volume mixer (0..100%)
     int vol_master{90};
@@ -151,12 +151,12 @@ enum class PspBindId {
 };
 
 struct ControlsPrefs {
-    PspBindId confirm{PspBindId::Cross};     // Advance / OK
-    PspBindId cancel{PspBindId::Circle};     // Back / Menu
-    PspBindId hide_ui{PspBindId::Triangle};  // Toggle dialogue box
-    PspBindId backlog{PspBindId::Square};    // Open dialogue log
-    PspBindId auto_mode{PspBindId::Start};   // Toggle Auto Mode in-game
-    bool swap_lr{false};                     // Swap Prev/Next scene shoulders
+    PspBindId confirm{PspBindId::Cross};    // Advance / OK
+    PspBindId cancel{PspBindId::Circle};    // Back / Menu
+    PspBindId hide_ui{PspBindId::Triangle}; // Toggle dialogue box
+    PspBindId backlog{PspBindId::Square};   // Open dialogue log
+    PspBindId auto_mode{PspBindId::Start};  // Toggle Auto Mode in-game
+    bool swap_lr{false};                    // Swap Prev/Next scene shoulders
 };
 
 const UiTheme &get_theme(ThemeId id);
@@ -183,12 +183,12 @@ BoxStyleId step_box_style(BoxStyleId current, int delta);
 DisplayFontId step_display_font(DisplayFontId current, int delta);
 TextBoxPalette resolve_textbox_palette(const UiTheme &theme, const TextBoxPrefs &prefs);
 
-void draw_theme_background(SDL_Renderer *r, const UiTheme &theme, const std::vector<StarPoint> &stars, float time,
-                           bool animate);
+void draw_theme_background(SDL_Renderer *r, const UiTheme &theme, const std::vector<StarPoint> &stars,
+                           float time, bool animate);
 
 void save_ui_prefs(const std::string &data_dir, ThemeId theme, bool animate_bg, bool clock_333,
                    const TextBoxPrefs &box, const ControlsPrefs &ctrl);
 void load_ui_prefs(const std::string &data_dir, ThemeId &theme, bool &animate_bg, bool &clock_333,
                    TextBoxPrefs &box, ControlsPrefs &ctrl);
 
-}  // namespace lr
+} // namespace lr

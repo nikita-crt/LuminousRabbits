@@ -20,7 +20,7 @@ constexpr float kPi = 3.14159265358979323846f;
 
 // Log-spaced piano/vocal/string frequencies (E2 .. G8) for balanced 16-band visualization.
 constexpr float kBandFreqs[kSpectrumBands] = {
-    82.4f,  104.0f, 130.8f, 164.8f, 207.7f, 261.6f, 329.6f, 415.3f,
+    82.4f,  104.0f, 130.8f, 164.8f,  207.7f,  261.6f,  329.6f,  415.3f,
     523.3f, 659.3f, 830.6f, 1046.5f, 1396.9f, 1975.5f, 2960.0f, 4978.0f,
 };
 
@@ -42,8 +42,9 @@ const float *get_hann_window() {
     static bool init = false;
     if (!init) {
         for (int i = 0; i < kSliceLen; ++i) {
-            win[i] = 0.5f * (1.0f - std::cos((2.0f * kPi * static_cast<float>(i)) /
-                                             static_cast<float>(kSliceLen - 1)));
+            win[i] =
+                0.5f *
+                (1.0f - std::cos((2.0f * kPi * static_cast<float>(i)) / static_cast<float>(kSliceLen - 1)));
         }
         init = true;
     }
@@ -63,8 +64,10 @@ Col lerp_col(Col a, Col b, float t) {
 }
 
 std::string trunc(const std::string &s, std::size_t max_len) {
-    if (s.size() <= max_len) return s;
-    if (max_len <= 2) return s.substr(0, max_len);
+    if (s.size() <= max_len)
+        return s;
+    if (max_len <= 2)
+        return s.substr(0, max_len);
     return s.substr(0, max_len - 2) + "..";
 }
 
@@ -136,7 +139,8 @@ void draw_landscape(SDL_Renderer *r, float elapsed, bool is_playing, bool sora_s
 
     // Soft swaying grass blades
     for (int x = 6; x < kScreenW; x += 14) {
-        const float sway = std::sin(elapsed * 2.0f + static_cast<float>(x) * 0.13f) * (is_playing ? 2.6f : 1.4f);
+        const float sway =
+            std::sin(elapsed * 2.0f + static_cast<float>(x) * 0.13f) * (is_playing ? 2.6f : 1.4f);
         const int h = 10 + (x * 7) % 10;
         const int by = kScreenH - 22;
         SDL_SetRenderDrawColor(r, 64, 134, 72, 185);
@@ -150,8 +154,8 @@ void draw_landscape(SDL_Renderer *r, float elapsed, bool is_playing, bool sora_s
     for (int i = 0; i < mote_count; ++i) {
         const float px = std::fmod(static_cast<float>(i * 73 + 19) + elapsed * (3.8f + (i % 4) * 1.8f),
                                    static_cast<float>(kScreenW));
-        const float py = 58.f + static_cast<float>((i * 41) % 168) +
-                         std::sin(elapsed * (1.2f + (i % 3) * 0.4f) + i) * 7.f;
+        const float py =
+            58.f + static_cast<float>((i * 41) % 168) + std::sin(elapsed * (1.2f + (i % 3) * 0.4f) + i) * 7.f;
         const float pulse = 0.35f + 0.65f * (0.5f + 0.5f * std::sin(elapsed * 2.5f + i * 1.1f));
         ui_fill_circle(r, static_cast<int>(px), static_cast<int>(py), (i % 4 == 0) ? 2 : 1,
                        {255, 255, 232, static_cast<std::uint8_t>(pulse * (is_playing ? 215.f : 140.f))});
@@ -175,8 +179,8 @@ void draw_lcd_and_piano(SDL_Renderer *r, int dx, int dy, int dw, const std::stri
 
     // Status pill & MM:SS timer
     const char *st_lbl = is_playing ? (is_se ? "SFX" : "PLAY") : "STOP";
-    const Col st_col = is_playing ? (is_se ? Col{252, 224, 146, 255} : Col{142, 248, 198, 255})
-                                  : Col{182, 208, 212, 255};
+    const Col st_col =
+        is_playing ? (is_se ? Col{252, 224, 146, 255} : Col{142, 248, 198, 255}) : Col{182, 208, 212, 255};
     ui_fill_round_rect(r, lx + 8, ly + 7, 42, 14, 6,
                        is_playing ? Col{40, 104, 82, 238} : Col{36, 62, 66, 235});
     ui_stroke_round_rect(r, lx + 8, ly + 7, 42, 14, 6, st_col);
@@ -234,11 +238,13 @@ void draw_lcd_and_piano(SDL_Renderer *r, int dx, int dy, int dw, const std::stri
                                       std::min(1.0f, (energy - 0.38f) * 1.8f))
                            : Col{252, 254, 252, 255};
         ui_fill_round_rect(r, start_x + k * key_w, ky, key_w - 1, kh, 2, wc);
-        if (lit) ui_fill(r, start_x + k * key_w, ky + kh - 3, key_w - 1, 2, {74, 198, 152, 255});
+        if (lit)
+            ui_fill(r, start_x + k * key_w, ky + kh - 3, key_w - 1, 2, {74, 198, 152, 255});
     }
     static const bool kHasBlack[7] = {true, true, false, true, true, true, false};
     for (int k = 0; k < kWhite - 1; ++k) {
-        if (!kHasBlack[k % 7]) continue;
+        if (!kHasBlack[k % 7])
+            continue;
         const int bx = start_x + (k + 1) * key_w - key_w / 3;
         const int bw = std::max(4, key_w * 2 / 3 - 1);
         ui_fill_round_rect(r, bx, ky, bw, kh * 3 / 5, 2, {38, 52, 62, 255});
@@ -287,8 +293,10 @@ void draw_playlist(SDL_Renderer *r, int px, int py, int pw, int ph,
                         {178, 208, 202, 125}, {20, 48, 44, 52});
 
     char hdr[48];
-    if (items.empty()) std::snprintf(hdr, sizeof hdr, "%s (0)", state.filter_label());
-    else std::snprintf(hdr, sizeof hdr, "%s  %d / %zu", state.filter_label(), state.sel + 1, items.size());
+    if (items.empty())
+        std::snprintf(hdr, sizeof hdr, "%s (0)", state.filter_label());
+    else
+        std::snprintf(hdr, sizeof hdr, "%s  %d / %zu", state.filter_label(), state.sel + 1, items.size());
     st.draw(px + 12, py + 7, hdr, {36, 78, 78, 255}, 10, FontKind::Body);
 
     char counts[32];
@@ -299,7 +307,8 @@ void draw_playlist(SDL_Renderer *r, int px, int py, int pw, int ph,
 
     if (items.empty()) {
         st.draw_center(px + pw / 2, py + 72, "No .ogg tracks found", {72, 108, 104, 255}, 11, FontKind::Body);
-        st.draw_center(px + pw / 2, py + 90, "in data/bgm/ or data/se/", {98, 130, 126, 255}, 10, FontKind::Body);
+        st.draw_center(px + pw / 2, py + 90, "in data/bgm/ or data/se/", {98, 130, 126, 255}, 10,
+                       FontKind::Body);
         return;
     }
 
@@ -308,7 +317,8 @@ void draw_playlist(SDL_Renderer *r, int px, int py, int pw, int ph,
 
     for (int row = 0; row < kRows; ++row) {
         const int idx = state.scroll + row;
-        if (idx >= static_cast<int>(items.size())) break;
+        if (idx >= static_cast<int>(items.size()))
+            break;
         const MuseumEntry &item = *items[static_cast<std::size_t>(idx)];
         const bool is_sel = (idx == state.sel);
         const bool is_now = (!playing_name.empty() && playing_name == item.name);
@@ -321,8 +331,8 @@ void draw_playlist(SDL_Renderer *r, int px, int py, int pw, int ph,
         }
 
         const char *tag = item.is_se ? "SE" : "BGM";
-        const Col tag_col = is_sel ? Col{246, 255, 250, 255}
-                                   : (item.is_se ? Col{178, 124, 52, 255} : Col{48, 126, 152, 255});
+        const Col tag_col =
+            is_sel ? Col{246, 255, 250, 255} : (item.is_se ? Col{178, 124, 52, 255} : Col{48, 126, 152, 255});
         const Col name_col = is_sel ? Col{255, 255, 255, 255} : Col{32, 58, 62, 255};
         st.draw(px + 15, ry + 1, tag, tag_col, 9, FontKind::Body);
         st.draw(px + 42, ry + 1, trunc(item.name, 16), name_col, 11, FontKind::Body);
@@ -347,19 +357,24 @@ void draw_playlist(SDL_Renderer *r, int px, int py, int pw, int ph,
     }
 }
 
-}  // namespace
+} // namespace
 
 void MusicPlayerState::cycle_filter() {
-    if (filter == AudioFilter::All) filter = AudioFilter::Bgm;
-    else if (filter == AudioFilter::Bgm) filter = AudioFilter::Se;
-    else filter = AudioFilter::All;
+    if (filter == AudioFilter::All)
+        filter = AudioFilter::Bgm;
+    else if (filter == AudioFilter::Bgm)
+        filter = AudioFilter::Se;
+    else
+        filter = AudioFilter::All;
     sel = 0;
     scroll = 0;
 }
 
 const char *MusicPlayerState::filter_label() const {
-    if (filter == AudioFilter::Bgm) return "BGM";
-    if (filter == AudioFilter::Se) return "SE";
+    if (filter == AudioFilter::Bgm)
+        return "BGM";
+    if (filter == AudioFilter::Se)
+        return "SE";
     return "All";
 }
 
@@ -368,8 +383,10 @@ std::vector<const MuseumEntry *> MusicPlayerState::filtered_items(const Museum &
     const auto &all = museum.audio();
     out.reserve(all.size());
     for (const MuseumEntry &e : all) {
-        if (filter == AudioFilter::Bgm && e.is_se) continue;
-        if (filter == AudioFilter::Se && !e.is_se) continue;
+        if (filter == AudioFilter::Bgm && e.is_se)
+            continue;
+        if (filter == AudioFilter::Se && !e.is_se)
+            continue;
         out.push_back(&e);
     }
     return out;
@@ -377,7 +394,8 @@ std::vector<const MuseumEntry *> MusicPlayerState::filtered_items(const Museum &
 
 void audio_spectrum_set_active(bool active) {
     g_spectrum_force_active.store(active, std::memory_order_relaxed);
-    if (active) g_spectrum_ttl.store(30, std::memory_order_relaxed);
+    if (active)
+        g_spectrum_ttl.store(30, std::memory_order_relaxed);
 }
 
 void audio_spectrum_reset() {
@@ -394,11 +412,13 @@ void audio_spectrum_read(float out_bars[kSpectrumBands]) {
 }
 
 void audio_spectrum_feed_pcm(const std::int16_t *samples, int frame_count, int channels, int sample_rate) {
-    if (samples == nullptr || frame_count <= 0 || channels <= 0 || sample_rate <= 0) return;
+    if (samples == nullptr || frame_count <= 0 || channels <= 0 || sample_rate <= 0)
+        return;
 
     if (!g_spectrum_force_active.load(std::memory_order_relaxed)) {
         const int ttl = g_spectrum_ttl.load(std::memory_order_relaxed);
-        if (ttl <= 0) return;
+        if (ttl <= 0)
+            return;
         g_spectrum_ttl.store(ttl - 1, std::memory_order_relaxed);
     }
 
@@ -414,7 +434,8 @@ void audio_spectrum_feed_pcm(const std::int16_t *samples, int frame_count, int c
     }
 
     const int slice_n = std::min(frame_count, kSliceLen);
-    if (slice_n < 32) return;
+    if (slice_n < 32)
+        return;
     const float *win = get_hann_window();
     const bool full_win = (slice_n == kSliceLen);
 
@@ -429,7 +450,8 @@ void audio_spectrum_feed_pcm(const std::int16_t *samples, int frame_count, int c
         for (int i = 0; i < slice_n; ++i) {
             const std::int16_t *fp = samples + (offset + i) * channels;
             float m = static_cast<float>(fp[0]);
-            if (channels >= 2) m = 0.5f * (m + static_cast<float>(fp[1]));
+            if (channels >= 2)
+                m = 0.5f * (m + static_cast<float>(fp[1]));
             m *= (1.0f / 32768.0f);
             rms_acc += m * m;
             const float w = full_win ? win[i]
@@ -437,7 +459,8 @@ void audio_spectrum_feed_pcm(const std::int16_t *samples, int frame_count, int c
                                                                static_cast<float>(slice_n - 1)));
             mono[i] = m * w;
         }
-        if (rms_acc < 1e-7f) continue;
+        if (rms_acc < 1e-7f)
+            continue;
 
         const float norm = 2.0f / static_cast<float>(slice_n);
         for (int b = 0; b < kSpectrumBands; ++b) {
@@ -452,7 +475,8 @@ void audio_spectrum_feed_pcm(const std::int16_t *samples, int frame_count, int c
             }
             const float pwr = std::max(0.0f, q1 * q1 + q2 * q2 - c * q1 * q2);
             const float mag = std::sqrt(pwr) * norm * kBandGain[b];
-            if (mag > band_peak[b]) band_peak[b] = mag;
+            if (mag > band_peak[b])
+                band_peak[b] = mag;
         }
     }
 
@@ -483,7 +507,8 @@ static void write_u32_le(std::uint8_t *p, std::uint32_t v) {
 
 bool export_ogg_to_wav(const std::string &src_ogg, const std::string &dst_wav) {
     OggVorbis_File vf{};
-    if (ov_fopen(src_ogg.c_str(), &vf) != 0) return false;
+    if (ov_fopen(src_ogg.c_str(), &vf) != 0)
+        return false;
     vorbis_info *vi = ov_info(&vf, -1);
     if (vi == nullptr || vi->rate <= 0 || vi->channels <= 0) {
         ov_clear(&vf);
@@ -511,8 +536,10 @@ bool export_ogg_to_wav(const std::string &src_ogg, const std::string &dst_wav) {
     bool write_ok = true;
     while (write_ok) {
         const long got = ov_read(&vf, buf, static_cast<int>(sizeof buf), 0, 2, 1, &section);
-        if (got == 0) break;
-        if (got < 0) continue;  // skip recoverable stream hole
+        if (got == 0)
+            break;
+        if (got < 0)
+            continue; // skip recoverable stream hole
         if (std::fwrite(buf, 1, static_cast<std::size_t>(got), out) != static_cast<std::size_t>(got)) {
             write_ok = false;
             break;
@@ -532,7 +559,7 @@ bool export_ogg_to_wav(const std::string &src_ogg, const std::string &dst_wav) {
     write_u32_le(hdr + 4, 36u + dsize);
     std::memcpy(hdr + 8, "WAVEfmt ", 8);
     write_u32_le(hdr + 16, 16u);
-    write_u16_le(hdr + 20, 1u);  // Linear PCM
+    write_u16_le(hdr + 20, 1u); // Linear PCM
     write_u16_le(hdr + 22, channels);
     write_u32_le(hdr + 24, sample_rate);
     write_u32_le(hdr + 28, byte_rate);
@@ -547,8 +574,9 @@ bool export_ogg_to_wav(const std::string &src_ogg, const std::string &dst_wav) {
     return true;
 }
 
-void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEngine &vn, MusicPlayerState &state,
-                               float elapsed, bool sora_sky, const std::string &toast_msg) {
+void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEngine &vn,
+                               MusicPlayerState &state, float elapsed, bool sora_sky,
+                               const std::string &toast_msg) {
     SoftText &st = soft_text();
     const bool is_playing = vn.is_audio_playing();
     const std::string playing_name = is_playing ? vn.playing_label() : std::string();
@@ -568,7 +596,7 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
     if (is_playing) {
         audio_spectrum_read(live);
     } else {
-        audio_spectrum_read(live);  // keeps TTL primed cleanly while clearing decay
+        audio_spectrum_read(live); // keeps TTL primed cleanly while clearing decay
         std::memset(live, 0, sizeof live);
     }
     const float decay = std::exp(-dt * 9.5f);
@@ -579,7 +607,8 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
             s_smooth[i] += (target - s_smooth[i]) * attack;
         } else {
             s_smooth[i] = target + (s_smooth[i] - target) * decay;
-            if (s_smooth[i] < 0.01f) s_smooth[i] = 0.0f;
+            if (s_smooth[i] < 0.01f)
+                s_smooth[i] = 0.0f;
         }
     }
 
@@ -607,14 +636,16 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
 
     // Header
     st.draw_shadow(20, 8, "Music & SFX", {255, 255, 255, 255}, {32, 78, 128, 165}, 19, FontKind::Title);
-    st.draw_shadow(22, 31, "Summer Piano Player", {242, 252, 248, 255}, {28, 82, 114, 155}, 11, FontKind::Body);
+    st.draw_shadow(22, 31, "Summer Piano Player", {242, 252, 248, 255}, {28, 82, 114, 155}, 11,
+                   FontKind::Body);
 
     // Soft top-right rounded status pill
     const char *badge_lbl = is_playing ? "Now Playing" : "2000s Deck";
     ui_fill_round_rect(r, 348, 15, 114, 20, 10, {252, 254, 255, 218});
     ui_stroke_round_rect(r, 348, 15, 114, 20, 10, {96, 152, 148, 210});
     ui_draw_diamond(r, 360, 25, 3, is_playing ? Col{52, 166, 122, 255} : Col{112, 146, 152, 220});
-    st.draw(368, 18, badge_lbl, is_playing ? Col{38, 138, 100, 255} : Col{58, 96, 108, 255}, 10, FontKind::Body);
+    st.draw(368, 18, badge_lbl, is_playing ? Col{38, 138, 100, 255} : Col{58, 96, 108, 255}, 10,
+            FontKind::Body);
 
     // Left: Pearl-silver rounded 2000s Piano Player deck
     constexpr int dx = 18, dy = 52, dw = 242, dh = 188;
@@ -630,9 +661,9 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
         state.sel = 0;
     }
 
-    const std::string lcd_title = !playing_name.empty()
-                                      ? playing_name
-                                      : (!items.empty() ? items[static_cast<std::size_t>(state.sel)]->name : "");
+    const std::string lcd_title =
+        !playing_name.empty() ? playing_name
+                              : (!items.empty() ? items[static_cast<std::size_t>(state.sel)]->name : "");
     draw_lcd_and_piano(r, dx, dy, dw, lcd_title, is_playing, state.active_is_se, elapsed_sec, s_smooth);
     draw_transport_bar(r, dx, dy, dw, is_playing, progress, state.filter_label());
 
@@ -649,14 +680,16 @@ void render_music_player_2000s(SDL_Renderer *r, const Museum &museum, const VnEn
     // Bottom translucent forest-glass footer bar
     ui_fill(r, 0, kScreenH - 22, kScreenW, 22, {20, 48, 42, 228});
     ui_fill(r, 0, kScreenH - 22, kScreenW, 1, {136, 206, 164, 175});
-    ui_draw_prompt_bar_center(r, kScreenW / 2, kScreenH - 11, {
-        {ButtonIcon::Cross, "Play"},
-        {ButtonIcon::Square, "Stop"},
-        {ButtonIcon::Triangle, "Filter"},
-        {ButtonIcon::Start, "Save WAV"},
-        {ButtonIcon::LR, "Room"},
-        {ButtonIcon::Circle, "Back"},
-    }, {244, 252, 248, 255}, 9, 8);
+    ui_draw_prompt_bar_center(r, kScreenW / 2, kScreenH - 11,
+                              {
+                                  {ButtonIcon::Cross, "Play"},
+                                  {ButtonIcon::Square, "Stop"},
+                                  {ButtonIcon::Triangle, "Filter"},
+                                  {ButtonIcon::Start, "Save WAV"},
+                                  {ButtonIcon::LR, "Room"},
+                                  {ButtonIcon::Circle, "Back"},
+                              },
+                              {244, 252, 248, 255}, 9, 8);
 }
 
-}  // namespace lr
+} // namespace lr

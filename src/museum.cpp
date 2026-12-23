@@ -13,59 +13,70 @@ namespace lr {
 namespace {
 
 std::string to_lower(std::string s) {
-    for (char &c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    for (char &c : s)
+        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return s;
 }
 
 bool has_ext(const std::string &name, std::initializer_list<const char *> exts) {
     const std::size_t dot = name.rfind('.');
-    if (dot == std::string::npos) return false;
+    if (dot == std::string::npos)
+        return false;
     const std::string ext = to_lower(name.substr(dot));
     for (const char *wanted : exts) {
-        if (ext == wanted) return true;
+        if (ext == wanted)
+            return true;
     }
     return false;
 }
 
-std::vector<MuseumEntry> scan_dir(const std::string &dir_path, std::initializer_list<const char *> exts, bool is_se) {
+std::vector<MuseumEntry> scan_dir(const std::string &dir_path, std::initializer_list<const char *> exts,
+                                  bool is_se) {
     std::vector<MuseumEntry> out;
     DIR *dir = opendir(dir_path.c_str());
-    if (dir == nullptr) return out;
+    if (dir == nullptr)
+        return out;
     while (struct dirent *ent = readdir(dir)) {
-        if (ent->d_name[0] == '.') continue;
+        if (ent->d_name[0] == '.')
+            continue;
         const std::string fname = ent->d_name;
-        if (!has_ext(fname, exts)) continue;
+        if (!has_ext(fname, exts))
+            continue;
         const std::size_t dot = fname.rfind('.');
         const std::string stem = (dot == std::string::npos) ? fname : fname.substr(0, dot);
         out.push_back(MuseumEntry{stem, dir_path + "/" + fname, is_se});
     }
     closedir(dir);
-    std::sort(out.begin(), out.end(), [](const MuseumEntry &a, const MuseumEntry &b) {
-        return to_lower(a.name) < to_lower(b.name);
-    });
+    std::sort(out.begin(), out.end(),
+              [](const MuseumEntry &a, const MuseumEntry &b) { return to_lower(a.name) < to_lower(b.name); });
     return out;
 }
 
 std::size_t count_order_scripts(const std::string &order_path) {
     std::ifstream in(order_path);
-    if (!in) return 0;
+    if (!in)
+        return 0;
     std::size_t n = 0;
     for (std::string line; std::getline(in, line);) {
-        while (!line.empty() && (line.back() == '\r' || line.back() == '\n' || line.back() == ' ')) line.pop_back();
-        if (!line.empty()) ++n;
+        while (!line.empty() && (line.back() == '\r' || line.back() == '\n' || line.back() == ' '))
+            line.pop_back();
+        if (!line.empty())
+            ++n;
     }
     return n;
 }
 
-}  // namespace
+} // namespace
 
 void clamp_scroll(int sel, int &scroll, int count, int visible_rows) {
     if (count <= visible_rows) {
         scroll = 0;
         return;
     }
-    if (sel < scroll) scroll = sel;
-    if (sel >= scroll + visible_rows) scroll = sel - visible_rows + 1;
+    if (sel < scroll)
+        scroll = sel;
+    if (sel >= scroll + visible_rows)
+        scroll = sel - visible_rows + 1;
     scroll = std::max(0, std::min(scroll, count - visible_rows));
 }
 
@@ -75,7 +86,9 @@ Museum::Museum(SDL_Renderer *renderer, std::string data_dir, std::string collect
     refresh();
 }
 
-Museum::~Museum() { destroy_preview(); }
+Museum::~Museum() {
+    destroy_preview();
+}
 
 void Museum::destroy_preview() {
     if (preview_tex_ != nullptr) {
@@ -99,21 +112,29 @@ void Museum::refresh() {
     bgm_count_ = bgms.size();
     se_count_ = ses.size();
     audio_.reserve(bgms.size() + ses.size());
-    for (auto &e : bgms) audio_.push_back(std::move(e));
-    for (auto &e : ses) audio_.push_back(std::move(e));
+    for (auto &e : bgms)
+        audio_.push_back(std::move(e));
+    for (auto &e : ses)
+        audio_.push_back(std::move(e));
 
     bg_images_ = scan_dir(data_dir_ + "/bg", {".png", ".jpg", ".jpeg"}, false);
     char_images_ = scan_dir(data_dir_ + "/char", {".png", ".jpg", ".jpeg"}, false);
     collection_ = scan_dir(collection_dir_, {".png", ".jpg", ".jpeg"}, false);
     script_count_ = count_order_scripts(data_dir_ + "/scripts/order.txt");
 
-    if (!audio_.empty()) audio_sel = std::max(0, std::min(audio_sel, static_cast<int>(audio_.size()) - 1));
-    else audio_sel = 0;
+    if (!audio_.empty())
+        audio_sel = std::max(0, std::min(audio_sel, static_cast<int>(audio_.size()) - 1));
+    else
+        audio_sel = 0;
     const auto &gal = active_gallery();
-    if (!gal.empty()) gallery_sel = std::max(0, std::min(gallery_sel, static_cast<int>(gal.size()) - 1));
-    else gallery_sel = 0;
-    if (!collection_.empty()) collection_sel = std::max(0, std::min(collection_sel, static_cast<int>(collection_.size()) - 1));
-    else collection_sel = 0;
+    if (!gal.empty())
+        gallery_sel = std::max(0, std::min(gallery_sel, static_cast<int>(gal.size()) - 1));
+    else
+        gallery_sel = 0;
+    if (!collection_.empty())
+        collection_sel = std::max(0, std::min(collection_sel, static_cast<int>(collection_.size()) - 1));
+    else
+        collection_sel = 0;
 }
 
 SDL_Texture *Museum::get_preview(const std::string &path, int &out_w, int &out_h, bool immediate) {
@@ -220,4 +241,4 @@ SDL_Texture *Museum::get_preview(const std::string &path, int &out_w, int &out_h
     return preview_failed_ ? nullptr : preview_tex_;
 }
 
-}  // namespace lr
+} // namespace lr

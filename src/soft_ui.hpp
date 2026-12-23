@@ -18,10 +18,10 @@ struct Rgba {
 };
 
 enum class FontKind {
-    Body = 0,    // Open Sans Regular (soft, airy reading)
-    Title = 1,   // Bitstream Vera Serif (delicate late-2000s VN heading)
-    Light = 2,   // Open Sans Light (ethereal, fragile)
-    Italic = 3,  // Open Sans Italic (melancholic, poetic)
+    Body = 0,   // Open Sans Regular (soft, airy reading)
+    Title = 1,  // Bitstream Vera Serif (delicate late-2000s VN heading)
+    Light = 2,  // Open Sans Light (ethereal, fragile)
+    Italic = 3, // Open Sans Italic (melancholic, poetic)
 };
 
 enum class ButtonIcon {
@@ -50,9 +50,12 @@ struct TextCacheKey {
     std::uint32_t color;
 
     bool operator<(const TextCacheKey &o) const {
-        if (kind != o.kind) return kind < o.kind;
-        if (size != o.size) return size < o.size;
-        if (color != o.color) return color < o.color;
+        if (kind != o.kind)
+            return kind < o.kind;
+        if (size != o.size)
+            return size < o.size;
+        if (color != o.color)
+            return color < o.color;
         return text < o.text;
     }
 };
@@ -65,7 +68,7 @@ struct CachedGlyph {
 };
 
 class SoftText {
-public:
+  public:
     SoftText();
     ~SoftText();
 
@@ -74,10 +77,16 @@ public:
     void begin_frame();
     void clear_cache();
     void set_gui_font(FontKind body_kind, int size_delta, bool apply_to_titles = false);
-    [[nodiscard]] int gui_size_delta() const { return gui_size_delta_; }
-    [[nodiscard]] FontKind gui_body_kind() const { return gui_body_kind_; }
+    [[nodiscard]] int gui_size_delta() const {
+        return gui_size_delta_;
+    }
+    [[nodiscard]] FontKind gui_body_kind() const {
+        return gui_body_kind_;
+    }
 
-    [[nodiscard]] bool ready() const { return ready_; }
+    [[nodiscard]] bool ready() const {
+        return ready_;
+    }
 
     int measure_width(const std::string &text, int size, FontKind kind = FontKind::Body);
     void draw(int x, int y, const std::string &text, Rgba col, int size = 11, FontKind kind = FontKind::Body);
@@ -85,18 +94,19 @@ public:
                       FontKind kind = FontKind::Body);
     void draw_shadow(int x, int y, const std::string &text, Rgba col, Rgba shadow, int size = 11,
                      FontKind kind = FontKind::Body);
-    void draw_shadow_clipped(int x, int y, const std::string &text, Rgba col, Rgba shadow, int clip_w, int size = 11,
-                             FontKind kind = FontKind::Body);
+    void draw_shadow_clipped(int x, int y, const std::string &text, Rgba col, Rgba shadow, int clip_w,
+                             int size = 11, FontKind kind = FontKind::Body);
     void draw_outlined(int x, int y, const std::string &text, Rgba col, Rgba outline, int size = 11,
                        FontKind kind = FontKind::Body);
-    void draw_outlined_clipped(int x, int y, const std::string &text, Rgba col, Rgba outline, int clip_w, int size = 11,
-                               FontKind kind = FontKind::Body);
-    void draw_center(int cx, int y, const std::string &text, Rgba col, int size = 11, FontKind kind = FontKind::Body);
+    void draw_outlined_clipped(int x, int y, const std::string &text, Rgba col, Rgba outline, int clip_w,
+                               int size = 11, FontKind kind = FontKind::Body);
+    void draw_center(int cx, int y, const std::string &text, Rgba col, int size = 11,
+                     FontKind kind = FontKind::Body);
 
     std::vector<std::string> wrap_px(const std::string &text, int max_w, int size = 11,
                                      FontKind kind = FontKind::Body);
 
-private:
+  private:
     TTF_Font *get_font(int size, FontKind kind);
     const CachedGlyph *get_cached(const std::string &text, int size, FontKind kind, Rgba col);
     [[nodiscard]] int eff_size(int base_size) const;
@@ -125,8 +135,8 @@ void ui_stroke_round_rect(SDL_Renderer *r, int x, int y, int w, int h, int rad, 
 void ui_draw_diamond(SDL_Renderer *r, int cx, int cy, int rad, Rgba c);
 void ui_draw_ribbon_bow(SDL_Renderer *r, int cx, int cy, Rgba wing, Rgba center);
 void ui_draw_lace_divider(SDL_Renderer *r, int x, int y, int w, Rgba line_col, Rgba pearl_col);
-void ui_draw_double_card(SDL_Renderer *r, int x, int y, int w, int h, int rad, Rgba bg, Rgba outer, Rgba inner,
-                         Rgba shadow);
+void ui_draw_double_card(SDL_Renderer *r, int x, int y, int w, int h, int rad, Rgba bg, Rgba outer,
+                         Rgba inner, Rgba shadow);
 
 // Crisp miniature PlayStation / PSP button glyphs and centered prompt bars.
 int ui_btn_icon_width(ButtonIcon icon);
@@ -134,7 +144,7 @@ int ui_draw_btn_icon(SDL_Renderer *r, int x, int cy, ButtonIcon icon);
 int ui_measure_prompt_bar(const std::vector<PromptItem> &items, int font_size = 10, int item_gap = 12);
 void ui_draw_prompt_bar(SDL_Renderer *r, int x, int cy, const std::vector<PromptItem> &items, Rgba text_col,
                         int font_size = 10, int item_gap = 12);
-void ui_draw_prompt_bar_center(SDL_Renderer *r, int cx, int cy, const std::vector<PromptItem> &items, Rgba text_col,
-                               int font_size = 10, int item_gap = 12);
+void ui_draw_prompt_bar_center(SDL_Renderer *r, int cx, int cy, const std::vector<PromptItem> &items,
+                               Rgba text_col, int font_size = 10, int item_gap = 12);
 
-}  // namespace lr
+} // namespace lr

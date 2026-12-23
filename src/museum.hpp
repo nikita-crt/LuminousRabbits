@@ -12,33 +12,48 @@
 namespace lr {
 
 struct MuseumEntry {
-    std::string name;  // display stem / filename
-    std::string path;  // full path on disk / ms0:
-    bool is_se{};      // true for SE, false for BGM
+    std::string name; // display stem / filename
+    std::string path; // full path on disk / ms0:
+    bool is_se{};     // true for SE, false for BGM
 };
 
 class Museum {
-public:
+  public:
     Museum(SDL_Renderer *renderer, std::string data_dir, std::string collection_dir);
     ~Museum();
 
     void refresh();
     void destroy_preview();
 
-    [[nodiscard]] const std::vector<MuseumEntry> &audio() const { return audio_; }
-    [[nodiscard]] const std::vector<MuseumEntry> &bg_images() const { return bg_images_; }
-    [[nodiscard]] const std::vector<MuseumEntry> &char_images() const { return char_images_; }
-    [[nodiscard]] const std::vector<MuseumEntry> &collection() const { return collection_; }
+    [[nodiscard]] const std::vector<MuseumEntry> &audio() const {
+        return audio_;
+    }
+    [[nodiscard]] const std::vector<MuseumEntry> &bg_images() const {
+        return bg_images_;
+    }
+    [[nodiscard]] const std::vector<MuseumEntry> &char_images() const {
+        return char_images_;
+    }
+    [[nodiscard]] const std::vector<MuseumEntry> &collection() const {
+        return collection_;
+    }
 
-    [[nodiscard]] std::size_t bgm_count() const { return bgm_count_; }
-    [[nodiscard]] std::size_t se_count() const { return se_count_; }
-    [[nodiscard]] std::size_t script_count() const { return script_count_; }
+    [[nodiscard]] std::size_t bgm_count() const {
+        return bgm_count_;
+    }
+    [[nodiscard]] std::size_t se_count() const {
+        return se_count_;
+    }
+    [[nodiscard]] std::size_t script_count() const {
+        return script_count_;
+    }
 
     [[nodiscard]] const std::vector<MuseumEntry> &active_gallery() const {
         return gallery_chars_ ? char_images_ : bg_images_;
     }
 
-    [[nodiscard]] SDL_Texture *get_preview(const std::string &path, int &out_w, int &out_h, bool immediate = false);
+    [[nodiscard]] SDL_Texture *get_preview(const std::string &path, int &out_w, int &out_h,
+                                           bool immediate = false);
 
     int audio_sel{};
     int audio_scroll{};
@@ -49,7 +64,7 @@ public:
     int collection_scroll{};
     bool fullscreen_{};
 
-private:
+  private:
     SDL_Renderer *renderer_{};
     std::string data_dir_;
     std::string collection_dir_;
@@ -75,4 +90,4 @@ private:
 
 void clamp_scroll(int sel, int &scroll, int count, int visible_rows);
 
-}  // namespace lr
+} // namespace lr

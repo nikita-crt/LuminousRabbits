@@ -34,7 +34,7 @@ struct PakEntry {
 };
 
 class PakArchive {
-public:
+  public:
     PakArchive() = default;
     ~PakArchive();
 
@@ -44,17 +44,21 @@ public:
     bool open(const std::string &path);
     void close();
 
-    [[nodiscard]] bool is_open() const { return fp_ != nullptr; }
-    [[nodiscard]] std::size_t size() const { return entries_.size(); }
+    [[nodiscard]] bool is_open() const {
+        return fp_ != nullptr;
+    }
+    [[nodiscard]] std::size_t size() const {
+        return entries_.size();
+    }
 
     // Reads entry payload (lowercase stem, e.g. "sor_0001") into `out`.
     // Returns false if archive is closed, entry not found, or I/O fails.
     bool read(const std::string &lower_stem, std::vector<std::uint8_t> &out) const;
 
-private:
+  private:
     std::FILE *fp_{};
     std::string name_pool_;
     std::vector<PakEntry> entries_;
 };
 
-}  // namespace lr
+} // namespace lr
