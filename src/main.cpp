@@ -425,7 +425,7 @@ static const FlowNode kFlowNodes[] = {
 constexpr int kFlowNodeCount = static_cast<int>(sizeof(kFlowNodes) / sizeof(kFlowNodes[0]));
 
 struct MovieInfo {
-    std::string id;     // folder name (e.g. "sphere", "yosuga")
+    std::string id;     // folder name (e.g. "haruka")
     std::string title;  // display title
     std::string dir;
     int fps{15};
@@ -530,8 +530,8 @@ static const RoomInfo kRooms[] = {
             "Luminous Rabbits brings Haruka na Sora (PC, Sphere)",
             "to PlayStation Portable as a native homebrew engine.",
             "",
-            "The PC release runs on KiriKiri 2 (TVP / KAG).",
-            "This project converts your local .xp3 archives into",
+            "The PC release runs on Entis GLS / Cotopha.",
+            "This project converts your local .noa archives into",
             "compact PSP-ready scripts, images, and audio.",
             "",
             "Content notice: 18+ / NSFW & sensitive themes.",
@@ -554,15 +554,15 @@ static const RoomInfo kRooms[] = {
     },
     {
         "Scripts",
-        "KiriKiri 2 & XP3 tech",
+        "Entis GLS & NOA tech",
         3,
         {
-            "XP3 v2 index: zlib-compressed, readable names.",
-            "Filter (xp3filter.tjs): XOR with (adlr & 0xFF).",
+            "NOA archives: Entis GLS / Cotopha format.",
+            "Scripts: system/Haruka.csx (image + function).",
             "",
-            "  data.xp3   ->  307 .ks scripts, 46 .tjs",
-            "  patch.xp3  ->  305 .ks scripts, 48 .tft fonts",
-            "  plugins    ->  KAGParserEx, wuvorbis, extrans",
+            "  data1.noa  ->  433 .eri BGs & CGs  (353 MB)",
+            "  data2.noa  ->  1,803 .eri sprites  (328 MB)",
+            "  sound / voice.noa  ->  .mio audio  (156 / 659 MB)",
         },
         6,
     },
@@ -1021,7 +1021,7 @@ void render_stats_room(SDL_Renderer *r, const lr::Museum &museum, const lr::VnEn
     stat_pair(248, 172, "Collection", buf, t.text);
 
     lr::ui_draw_lace_divider(r, 34, 196, 412, t.divider, t.pearl);
-    st.draw_center(kScreenW / 2, 205, "PC source: ~1.8 GB across 7 .xp3 archives  (voice 908M · parts 315M · char 130M · event 73M)",
+    st.draw_center(kScreenW / 2, 205, "PC source: ~1.6 GB (.noa + .mei)  ·  voice 659M · data1 353M · data2 328M · sound 156M",
                    t.muted, 9, lr::FontKind::Body);
 }
 
@@ -1037,7 +1037,7 @@ void render_scripts_room(SDL_Renderer *r, const RoomInfo &room, const lr::Museum
     char line[80];
     std::snprintf(line, sizeof line, "Compiled LRVN v1 scripts ready: %zu", museum.script_count());
     st.draw(36, 194, line, museum.script_count() > 0 ? t.mint : t.gold, 11, lr::FontKind::Body);
-    st.draw(36, 212, "Press Play on Home to start at 00_z000 or resume save.dat.", t.muted, 10, lr::FontKind::Body);
+    st.draw(36, 212, "Press Play on Home to start at sc00_a001 or resume save.dat.", t.muted, 10, lr::FontKind::Body);
 }
 
 }  // namespace
@@ -2353,7 +2353,7 @@ int main(int argc, char **argv) {
             st.draw(38, 96, "ms0:/PSP/GAME/LuminousRabbits/data/", t.accent, 11, lr::FontKind::Body);
             lr::ui_draw_lace_divider(renderer, 36, 120, 408, t.divider, t.accent);
             st.draw(38, 130, "How to install cleanly:", t.accent, 12, lr::FontKind::Title);
-            st.draw(38, 152, "1.  Run LuminousRabbitSetup.exe on your PC", t.text, 11, lr::FontKind::Body);
+            st.draw(38, 152, "1.  Run LuminousRabbitsSetup.exe on your PC", t.text, 11, lr::FontKind::Body);
             st.draw(38, 170, "2.  Click 'Detect PSP' (or select your PSP drive)", t.text, 11, lr::FontKind::Body);
             st.draw(38, 188, "3.  Keep EBOOT.PBP + data/ in PSP/GAME/LuminousRabbits/", t.text, 11, lr::FontKind::Body);
             draw_footer_icons(renderer, {
@@ -2367,11 +2367,11 @@ int main(int argc, char **argv) {
             lr::ui_draw_lace_divider(renderer, 36, 90, 408, t.divider, t.accent);
             st.draw(42, 102, has_voices ? "Voice Acting (voice.pak):   Installed" : "Voice Acting (voice.pak):   Missing",
                     has_voices ? t.mint : t.gold, 11, lr::FontKind::Title);
-            st.draw(42, 124, has_movies ? "Opening Movies (movies/):   Installed" : "Opening Movies (movies/):   Missing",
+            st.draw(42, 124, has_movies ? "Opening Movie (movies/):    Installed" : "Opening Movie (movies/):    Missing",
                     has_movies ? t.mint : t.gold, 11, lr::FontKind::Title);
             lr::ui_draw_lace_divider(renderer, 36, 152, 408, t.divider, t.accent);
-            st.draw(38, 164, "Want to add them? Run LuminousRabbitSetup on PC/Linux,", t.muted, 10, lr::FontKind::Body);
-            st.draw(38, 182, "check Voices / Opening Movies, and run Convert & Prepare.", t.muted, 10, lr::FontKind::Body);
+            st.draw(38, 164, "Want to add them? Run LuminousRabbitsSetup on PC/Linux,", t.muted, 10, lr::FontKind::Body);
+            st.draw(38, 182, "check Voices, and run Convert & Prepare.", t.muted, 10, lr::FontKind::Body);
             st.draw(38, 202, "Your saves & settings will stay 100% safe!", t.mint, 10, lr::FontKind::Body);
             draw_footer_icons(renderer, {
                 {bind_to_icon(ctrl_prefs.confirm), "Continue"},

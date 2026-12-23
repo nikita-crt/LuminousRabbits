@@ -165,6 +165,8 @@ Rgba character_dialogue_color(const std::string &speaker, bool dark_bg, Rgba fal
         return dark_bg ? Rgba{200, 218, 236, 255} : Rgba{56, 82, 112, 255};
     if (s.find("yahiro") != std::string::npos)
         return dark_bg ? Rgba{248, 204, 212, 255} : Rgba{142, 54, 78, 255};
+    if (s.find("kozue") != std::string::npos || s.find("class rep") != std::string::npos)
+        return dark_bg ? Rgba{198, 236, 224, 255} : Rgba{34, 112, 92, 255};
     return fallback;
 }
 
@@ -1182,7 +1184,7 @@ bool VnEngine::load_scenario(const std::string &stem, std::size_t start_pc, bool
 bool VnEngine::start(bool resume) {
     if (scenarios_.empty()) return false;
     if (resume && load_state_file(data_dir_ + "/save.dat")) return true;
-    const std::string prologue = resolve_scenario_name("00_z000");
+    const std::string prologue = resolve_scenario_name("sc00_a001");
     if (std::find(scenarios_.begin(), scenarios_.end(), prologue) != scenarios_.end()) {
         return load_scenario(prologue, 0);
     }
