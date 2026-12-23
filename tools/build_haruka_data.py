@@ -113,15 +113,27 @@ def convert_pam_dir(pam_dir: Path, out_dir: Path, is_char: bool, workers: int) -
     return done
 
 
+def ffmpeg_exe() -> str:
+    try:
+        import imageio_ffmpeg
+        p = imageio_ffmpeg.get_ffmpeg_exe()
+        if p and Path(p).is_file():
+            return p
+    except Exception:
+        pass
+    return shutil.which("ffmpeg") or "ffmpeg"
+
+
 def wav_to_ogg(wav: Path, ogg: Path, quality: str = "2", mono: bool = False) -> bool:
     if ogg.exists() and ogg.stat().st_size > 0:
         return True
     ogg.parent.mkdir(parents=True, exist_ok=True)
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-vn", "-c:a", "libvorbis", "-q:a", quality]
+    cmd = [ffmpeg_exe(), "-y", "-v", "error", "-i", str(wav), "-vn", "-c:a", "libvorbis", "-q:a", quality]
     if mono:
         cmd += ["-ac", "1"]
     cmd.append(str(ogg))
-    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    extra_kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
+    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **extra_kw)
     return res.returncode == 0 and ogg.exists()
 
 

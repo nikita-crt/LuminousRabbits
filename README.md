@@ -3,10 +3,22 @@
 
   # Luminous Rabbits
 
-  **Bring your legal PC copy of *Haruka na Sora* to PlayStation Portable (PSP), PPSSPP, and Linux.**
+  **Bring your legal PC copy of *Haruka na Sora* to PlayStation Portable (PSP), PPSSPP, Windows, and Linux.**
 
   Built on the **Luminous Rabbit** C++/SDL2 visual novel runtime — zero copyrighted game assets included.
 </div>
+
+---
+
+## Screenshots
+
+| Home Menu | Route Flowchart |
+| :---: | :---: |
+| ![Home Menu](docs/screenshots/home-menu.png) | ![Route Flowchart](docs/screenshots/flowchart.png) |
+| **Gameplay — Sora After** | **Gameplay — Kozue Route** |
+| ![Sora After Gameplay](docs/screenshots/gameplay-sora-after.png) | ![Kozue Route Gameplay](docs/screenshots/gameplay-kozue.png) |
+| **History & Opening Movies** | **Music Player (28 BGM · 120 SFX)** |
+| ![History Room](docs/screenshots/room-history.png) | ![Music Player](docs/screenshots/room-music.png) |
 
 ---
 
@@ -30,7 +42,17 @@
 - **Karaoke** (`sckaraoke`)
 - **Web Episodes 1–6** (`scweb01`–`scweb06`)
 
-## Building
+## Quick Setup (GUI Installer)
+
+Download the latest release from [GitHub Releases](https://github.com/nikita-crt/LuminousRabbits/releases):
+
+- **Windows:** extract `LuminousRabbits-Windows-and-PSP.zip` and run **`LuminousRabbitsSetup.exe`** (`EntisCli.exe`, `ffmpeg`, `LuminousRabbits.exe`, and `EBOOT.PBP` are bundled!).
+- **Linux:** download **`LuminousRabbitsSetup-x86_64.AppImage`**, mark it executable (`chmod +x LuminousRabbitsSetup-x86_64.AppImage`), and launch it. *(Requires `mono` installed to run the bundled MIT `EntisCli.exe` decoder.)*
+- **PSP / PPSSPP:** select your **Haruka na Sora** PC folder (`data1.noa`, `data2.noa`, `sound.noa`, `system/Haruka.csx`, plus optional `voice.noa`), click **Detect PSP** (auto-targets `PSP/GAME/LuminousRabbits`), and hit **Convert & Prepare**.
+
+The installer converts everything on your fast PC drive first and copies the finished `data/` pack sequentially to your PSP Memory Stick (with `EBOOT.PBP`).
+
+## Building from Source
 
 ### Native Linux (for testing)
 
@@ -43,7 +65,7 @@ g++ -std=c++17 -O2 -Wall -Wextra -Isrc \
   -lz -pthread -lm -o build/LuminousRabbits
 ```
 
-### Converting Your Legal Copy
+### Converting Your Legal Copy (CLI)
 
 Compile the MIT-licensed Entis CLI decoder (one time):
 

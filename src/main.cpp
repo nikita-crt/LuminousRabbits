@@ -415,12 +415,12 @@ static const FlowNode kFlowNodes[] = {
     {"sc00_h001", "Kozue Route", 0, 2, 0},
     {"sccountdown", "Countdown", 1, 0, 4},
     {"sckaraoke", "Karaoke", 1, 1, 5},
-    {"scweb01", "Web Ep 1", 1, 2, 3},
-    {"scweb02", "Web Ep 2", 2, 0, 3},
-    {"scweb03", "Web Ep 3", 2, 1, 3},
-    {"scweb04", "Web Ep 4", 2, 2, 3},
-    {"scweb05", "Web Ep 5", 2, 3, 3},
-    {"scweb06", "Web Ep 6", 2, 4, 3},
+    {"scweb01", "Web Ep 1", 2, 0, 3},
+    {"scweb02", "Web Ep 2", 2, 1, 3},
+    {"scweb03", "Web Ep 3", 2, 2, 3},
+    {"scweb04", "Web Ep 4", 2, 3, 3},
+    {"scweb05", "Web Ep 5", 2, 4, 3},
+    {"scweb06", "Web Ep 6", 2, 5, 3},
 };
 constexpr int kFlowNodeCount = static_cast<int>(sizeof(kFlowNodes) / sizeof(kFlowNodes[0]));
 
@@ -2276,7 +2276,7 @@ int main(int argc, char **argv) {
                     static const char *const kShortHistory[] = {
                         "Luminous Rabbits brings Haruka na Sora (PC, Sphere)",
                         "to PlayStation Portable as a native homebrew engine.",
-                        "Converts your local .xp3 archives into PSP-ready",
+                        "Converts your local .noa archives into PSP-ready",
                         "scripts, images & audio.  18+ / NSFW & sensitive themes.",
                     };
                     for (int i = 0; i < 4; ++i) {
