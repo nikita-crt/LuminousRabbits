@@ -453,6 +453,28 @@ void ui_stroke_circle(SDL_Renderer *r, int cx, int cy, int rad, Rgba c) {
     }
 }
 
+namespace {
+
+int pill_text_width(const char *txt, int min_w) {
+    return std::max(min_w, soft_text().measure_width(txt, 8, FontKind::Body) + 10);
+}
+
+void draw_filled_chevron_left(SDL_Renderer *r, int tip_x, int cy, int half_h, Rgba col) {
+    set_col(r, col);
+    for (int i = 0; i <= half_h; ++i) {
+        SDL_RenderDrawLine(r, tip_x + i, cy - i, tip_x + i, cy + i);
+    }
+}
+
+void draw_filled_chevron_right(SDL_Renderer *r, int tip_x, int cy, int half_h, Rgba col) {
+    set_col(r, col);
+    for (int i = 0; i <= half_h; ++i) {
+        SDL_RenderDrawLine(r, tip_x - i, cy - i, tip_x - i, cy + i);
+    }
+}
+
+} // namespace
+
 int ui_btn_icon_width(ButtonIcon icon) {
     switch (icon) {
     case ButtonIcon::Cross:
@@ -460,40 +482,44 @@ int ui_btn_icon_width(ButtonIcon icon) {
     case ButtonIcon::Square:
     case ButtonIcon::Triangle:
     case ButtonIcon::Dpad:
+        return 16;
     case ButtonIcon::L:
+        return pill_text_width("L", 16);
     case ButtonIcon::R:
-        return 14;
+        return pill_text_width("R", 16);
     case ButtonIcon::LR:
-        return 24;
+        return pill_text_width("L/R", 26);
     case ButtonIcon::Arrows:
-        return 22;
-    case ButtonIcon::Start:
-        return 32;
-    case ButtonIcon::Select:
         return 26;
+    case ButtonIcon::Start:
+        return pill_text_width("START", 36);
+    case ButtonIcon::Select:
+        return pill_text_width("SEL", 28);
     default:
-        return 14;
+        return 16;
     }
 }
 
 int ui_draw_btn_icon(SDL_Renderer *r, int x, int cy, ButtonIcon icon) {
     const int w = ui_btn_icon_width(icon);
     const int cx = x + w / 2;
-    const Rgba badge_bg{20, 26, 48, 228};
-    const Rgba badge_rim{235, 242, 255, 165};
+    const Rgba badge_bg{18, 24, 44, 236};
+    const Rgba badge_rim{235, 242, 255, 195};
+    const Rgba glyph_white{250, 252, 255, 255};
 
     auto draw_pill = [&](int px, int py, int pw, int ph, const char *txt, Rgba rim) {
-        ui_fill_round_rect(r, px, py, pw, ph, 5, badge_bg);
-        ui_stroke_round_rect(r, px, py, pw, ph, 5, rim);
+        ui_fill_round_rect(r, px, py, pw, ph, 6, badge_bg);
+        ui_stroke_round_rect(r, px, py, pw, ph, 6, rim);
         const int tw = soft_text().measure_width(txt, 8, FontKind::Body);
-        soft_text().draw(px + (pw - tw) / 2, py + 2, txt, {250, 252, 255, 255}, 8, FontKind::Body);
+        const int th = 12; // Matches scaled 8pt body line height cleanly across +0..+3
+        soft_text().draw(px + (pw - tw) / 2, py + (ph - th) / 2, txt, glyph_white, 8, FontKind::Body);
     };
 
     switch (icon) {
     case ButtonIcon::Cross: {
         ui_fill_circle(r, cx, cy, 7, badge_bg);
-        ui_stroke_circle(r, cx, cy, 7, {126, 184, 255, 210});
-        set_col(r, {146, 202, 255, 255});
+        ui_stroke_circle(r, cx, cy, 7, {126, 184, 255, 225});
+        set_col(r, {156, 210, 255, 255});
         SDL_RenderDrawLine(r, cx - 3, cy - 3, cx + 3, cy + 3);
         SDL_RenderDrawLine(r, cx - 2, cy - 3, cx + 3, cy + 2);
         SDL_RenderDrawLine(r, cx - 3, cy - 2, cx + 2, cy + 3);
@@ -504,53 +530,62 @@ int ui_draw_btn_icon(SDL_Renderer *r, int x, int cy, ButtonIcon icon) {
     }
     case ButtonIcon::Circle: {
         ui_fill_circle(r, cx, cy, 7, badge_bg);
-        ui_stroke_circle(r, cx, cy, 7, {255, 134, 156, 210});
-        ui_stroke_circle(r, cx, cy, 3, {255, 158, 176, 255});
-        ui_stroke_circle(r, cx, cy, 4, {255, 158, 176, 255});
+        ui_stroke_circle(r, cx, cy, 7, {255, 134, 156, 225});
+        ui_stroke_circle(r, cx, cy, 3, {255, 168, 186, 255});
+        ui_stroke_circle(r, cx, cy, 4, {255, 168, 186, 255});
         break;
     }
     case ButtonIcon::Square: {
         ui_fill_circle(r, cx, cy, 7, badge_bg);
-        ui_stroke_circle(r, cx, cy, 7, {236, 154, 218, 210});
-        set_col(r, {246, 174, 232, 255});
-        SDL_Rect sq{cx - 3, cy - 3, 7, 7};
-        SDL_RenderDrawRect(r, &sq);
+        ui_stroke_circle(r, cx, cy, 7, {236, 154, 218, 225});
+        set_col(r, {248, 182, 236, 255});
+        SDL_Rect outer{cx - 3, cy - 3, 7, 7};
+        SDL_Rect inner{cx - 2, cy - 2, 5, 5};
+        SDL_RenderDrawRect(r, &outer);
+        SDL_RenderDrawRect(r, &inner);
         break;
     }
     case ButtonIcon::Triangle: {
         ui_fill_circle(r, cx, cy, 7, badge_bg);
-        ui_stroke_circle(r, cx, cy, 7, {108, 228, 182, 210});
-        set_col(r, {126, 240, 196, 255});
+        ui_stroke_circle(r, cx, cy, 7, {108, 228, 182, 225});
+        set_col(r, {136, 244, 204, 255});
         SDL_RenderDrawLine(r, cx, cy - 4, cx - 4, cy + 3);
         SDL_RenderDrawLine(r, cx, cy - 3, cx - 3, cy + 3);
         SDL_RenderDrawLine(r, cx, cy - 4, cx + 4, cy + 3);
         SDL_RenderDrawLine(r, cx, cy - 3, cx + 3, cy + 3);
         SDL_RenderDrawLine(r, cx - 4, cy + 3, cx + 4, cy + 3);
+        SDL_RenderDrawLine(r, cx - 3, cy + 2, cx + 3, cy + 2);
         break;
     }
     case ButtonIcon::L:
-        draw_pill(x, cy - 7, w, 14, "L", badge_rim);
+        draw_pill(x, cy - 8, w, 16, "L", badge_rim);
         break;
     case ButtonIcon::R:
-        draw_pill(x, cy - 7, w, 14, "R", badge_rim);
+        draw_pill(x, cy - 8, w, 16, "R", badge_rim);
         break;
     case ButtonIcon::LR:
-        draw_pill(x, cy - 7, w, 14, "L/R", badge_rim);
+        draw_pill(x, cy - 8, w, 16, "L/R", badge_rim);
         break;
     case ButtonIcon::Start:
-        draw_pill(x, cy - 7, w, 14, "START", {244, 218, 162, 220});
+        draw_pill(x, cy - 8, w, 16, "START", {244, 218, 162, 235});
         break;
     case ButtonIcon::Select:
-        draw_pill(x, cy - 7, w, 14, "SEL", {196, 210, 248, 220});
+        draw_pill(x, cy - 8, w, 16, "SEL", {196, 210, 248, 235});
         break;
-    case ButtonIcon::Arrows:
-        draw_pill(x, cy - 7, w, 14, "< / >", badge_rim);
+    case ButtonIcon::Arrows: {
+        // Pure vector left/right chevrons + divider — crisp at every font scale (+0..+3).
+        ui_fill_round_rect(r, x, cy - 8, w, 16, 6, badge_bg);
+        ui_stroke_round_rect(r, x, cy - 8, w, 16, 6, badge_rim);
+        draw_filled_chevron_left(r, cx - 8, cy, 4, glyph_white);
+        ui_fill(r, cx, cy - 4, 1, 9, {235, 242, 255, 130});
+        draw_filled_chevron_right(r, cx + 8, cy, 4, glyph_white);
         break;
+    }
     case ButtonIcon::Dpad: {
         ui_fill_circle(r, cx, cy, 7, badge_bg);
         ui_stroke_circle(r, cx, cy, 7, badge_rim);
-        ui_fill(r, cx - 1, cy - 4, 3, 9, {242, 246, 255, 255});
-        ui_fill(r, cx - 4, cy - 1, 9, 3, {242, 246, 255, 255});
+        ui_fill(r, cx - 1, cy - 4, 3, 9, glyph_white);
+        ui_fill(r, cx - 4, cy - 1, 9, 3, glyph_white);
         break;
     }
     }

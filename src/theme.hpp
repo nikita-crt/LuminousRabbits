@@ -99,25 +99,25 @@ struct TextBoxPrefs {
     int opacity_pct{85}; // 25, 45, 65, 85, 100
     BoxColorId color{BoxColorId::ThemeAuto};
     BoxSizeId size{BoxSizeId::Normal};
-    BoxStyleId style{BoxStyleId::Luminous};
+    BoxStyleId style{BoxStyleId::Original};
 
     // Original Yosuga no Sora config options
     bool screen_effects{true}; // enables BG crossfades, sprite fade-ins, and @Flash
     int effects_speed{3};      // 1 (slow) .. 5 (fast), default 3 (1.0x)
     int text_speed{4};         // 1 (slow) .. 5 (instant), default 4 (fast)
     int auto_speed{0};         // 0 (off), 1 (slow) .. 4 (fast)
-    DisplayFontId display_font{DisplayFontId::OpenSans};
+    DisplayFontId display_font{DisplayFontId::VeraSerif};
     bool color_text{true};      // subtle per-character dialogue tinting
     bool skip_read_only{false}; // Allow skipping unread lines out of the box (configurable)
     bool voice_sync{true};      // Sync text reveal timing to actual voice line duration
 
     // Global GUI typography customization (applies across menus, museum, cards & dialogue)
-    DisplayFontId gui_font{DisplayFontId::OpenSans};
-    int gui_font_scale{1}; // 0=Small (+0), 1=Normal (+1), 2=Large (+2), 3=X-Large (+3)
+    DisplayFontId gui_font{DisplayFontId::VeraSerif};
+    int gui_font_scale{2}; // 0=Small (+0), 1=Normal (+1), 2=Large (+2 / x2), 3=X-Large (+3)
     bool gui_style_titles{false};
     bool hide_extras_notice{false}; // Suppress startup notice if voices/movies are missing
-    bool show_quick_bar{true};      // Show compact button legend under the dialogue box
-    bool show_status_pill{true};    // Show top-right scenario/Auto/Skip/Log pill
+    bool show_quick_bar{false};      // Show compact button legend under the dialogue box
+    bool show_status_pill{false};    // Show top-right scenario/Auto/Skip/Log pill
 
     // Independent volume mixer (0..100%)
     int vol_master{90};
