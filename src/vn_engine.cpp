@@ -930,6 +930,21 @@ void VnEngine::load_bg_into_slot(SDL_Texture *&tex, int &tw, int &th, const std:
     SDL_FreeSurface(surf);
 }
 
+void VnEngine::on_psp_resume() {
+    stop_voice();
+    if (voice_pak_.is_open())
+        voice_pak_.reopen();
+    const std::string saved_bgm = bgm_name_;
+    if (bgm_ != nullptr) {
+        Mix_HaltMusic();
+        Mix_FreeMusic(bgm_);
+        bgm_ = nullptr;
+    }
+    bgm_name_.clear();
+    if (!saved_bgm.empty())
+        play_bgm(saved_bgm, 0);
+}
+
 void VnEngine::stop_audio() {
     if (bgm_ != nullptr) {
         Mix_HaltMusic();

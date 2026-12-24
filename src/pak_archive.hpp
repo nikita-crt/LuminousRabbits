@@ -42,6 +42,7 @@ class PakArchive {
     PakArchive &operator=(const PakArchive &) = delete;
 
     bool open(const std::string &path);
+    bool reopen() const;
     void close();
 
     [[nodiscard]] bool is_open() const {
@@ -56,7 +57,8 @@ class PakArchive {
     bool read(const std::string &lower_stem, std::vector<std::uint8_t> &out) const;
 
   private:
-    std::FILE *fp_{};
+    mutable std::FILE *fp_{};
+    std::string path_;
     std::string name_pool_;
     std::vector<PakEntry> entries_;
 };

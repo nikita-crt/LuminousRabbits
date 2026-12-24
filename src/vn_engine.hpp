@@ -189,6 +189,7 @@ class VnEngine {
     bool play_file_bgm(const std::string &full_path, const std::string &label);
     bool play_file_se(const std::string &full_path, const std::string &label);
     void stop_audio();
+    void on_psp_resume();
     [[nodiscard]] bool is_audio_playing() const;
     [[nodiscard]] bool is_voice_playing() const;
     [[nodiscard]] const std::string &playing_label() const {

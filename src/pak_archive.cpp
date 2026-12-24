@@ -41,6 +41,7 @@ void PakArchive::close() {
         std::fclose(fp_);
         fp_ = nullptr;
     }
+    path_.clear();
     name_pool_.clear();
     entries_.clear();
 }
@@ -109,8 +110,20 @@ bool PakArchive::open(const std::string &path) {
         entries_.push_back(e);
     }
 
+    path_ = path;
     fp_ = fp;
     return true;
+}
+
+bool PakArchive::reopen() const {
+    if (path_.empty())
+        return false;
+    if (fp_ != nullptr) {
+        std::fclose(fp_);
+        fp_ = nullptr;
+    }
+    fp_ = std::fopen(path_.c_str(), "rb");
+    return fp_ != nullptr;
 }
 
 bool PakArchive::read(const std::string &lower_stem, std::vector<std::uint8_t> &out) const {
@@ -130,14 +143,18 @@ bool PakArchive::read(const std::string &lower_stem, std::vector<std::uint8_t> &
         if (full_cmp == 0) {
             if (e.size == 0 || e.size > 16u * 1024u * 1024u)
                 return false;
-            if (!seek_abs(fp_, e.offset))
-                return false;
             out.resize(e.size);
-            if (std::fread(out.data(), 1, e.size, fp_) != e.size) {
-                out.clear();
-                return false;
+            for (int attempt = 0; attempt < 2; ++attempt) {
+                if (fp_ != nullptr && seek_abs(fp_, e.offset) &&
+                    std::fread(out.data(), 1, e.size, fp_) == e.size) {
+                    return true;
+                }
+                // After PSP suspend/resume, ms0: FILE* handles go stale — reopen once.
+                if (attempt == 0 && !reopen())
+                    break;
             }
-            return true;
+            out.clear();
+            return false;
         }
         if (full_cmp < 0)
             lo = mid + 1;

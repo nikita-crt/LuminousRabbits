@@ -38,6 +38,25 @@
 #include <pspctrl.h>
 #include <pspkernel.h>
 #include <psppower.h>
+#include <atomic>
+static std::atomic<bool> g_psp_resumed{false};
+static int psp_power_callback(int, int power_info, void *) {
+    if (power_info & PSP_POWER_CB_RESUME_COMPLETE)
+        g_psp_resumed.store(true, std::memory_order_release);
+    return 0;
+}
+static int psp_power_cb_thread(SceSize, void *) {
+    const int cbid = sceKernelCreateCallback("LuminousPowerCB", psp_power_callback, nullptr);
+    if (cbid >= 0)
+        scePowerRegisterCallback(0, cbid);
+    sceKernelSleepThreadCB();
+    return 0;
+}
+static void register_psp_power_callback() {
+    const SceUID thid = sceKernelCreateThread("luminous_power_cb", psp_power_cb_thread, 0x11, 0xFA0, 0, nullptr);
+    if (thid >= 0)
+        sceKernelStartThread(thid, 0, nullptr);
+}
 #endif
 
 namespace {
@@ -1205,6 +1224,7 @@ int main(int argc, char **argv) {
     apply_gui_font();
 
 #ifdef __PSP__
+    register_psp_power_callback();
     scePowerSetClockFrequency(clock_333 ? 333 : 222, clock_333 ? 333 : 222, clock_333 ? 166 : 111);
 #endif
 
@@ -1408,6 +1428,12 @@ int main(int argc, char **argv) {
     };
 
     while (g_running) {
+#ifdef __PSP__
+        if (g_psp_resumed.exchange(false, std::memory_order_acq_rel)) {
+            scePowerSetClockFrequency(clock_333 ? 333 : 222, clock_333 ? 333 : 222, clock_333 ? 166 : 111);
+            vn.on_psp_resume();
+        }
+#endif
         std::uint32_t buttons = read_psp_buttons();
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
