@@ -100,6 +100,18 @@ bool parse_color_name(const std::string &name, SDL_Color &out) {
         out = SDL_Color{255, 255, 255, 255};
         return true;
     }
+    if (key == "red" || key == "crimson") {
+        out = SDL_Color{160, 16, 20, 255};
+        return true;
+    }
+    if (key == "blue") {
+        out = SDL_Color{16, 24, 96, 255};
+        return true;
+    }
+    if (key == "gray" || key == "grey") {
+        out = SDL_Color{64, 64, 64, 255};
+        return true;
+    }
     int r = 0, g = 0, b = 0;
     if (std::sscanf(key.c_str(), "%d,%d,%d", &r, &g, &b) == 3) {
         out = SDL_Color{static_cast<std::uint8_t>(std::max(0, std::min(255, r))),
@@ -1003,12 +1015,13 @@ void VnEngine::set_bg(const std::string &name, bool allow_fade) {
         prev_bg_solid_ = bg_solid_;
         prev_bg_is_solid_ = bg_is_solid_;
         bg_fade_start_ = last_elapsed_;
-        bg_fade_dur_ = 0.38f * effects_speed_mul(textbox_prefs_.effects_speed);
+        bg_fade_dur_ = 0.50f * effects_speed_mul(textbox_prefs_.effects_speed);
         bg_fade_active_ = true;
     };
 
     SDL_Color solid{};
     if (parse_color_name(key, solid)) {
+        clear_char_textures();
         start_bg_fade();
         bg_solid_ = solid;
         bg_is_solid_ = true;
@@ -1147,19 +1160,14 @@ void VnEngine::play_bgm(const std::string &name, int fade_ms) {
     bgm_ = next;
     bgm_name_ = key;
     apply_volumes();
-    if (fade_ms > 0)
-        Mix_FadeInMusic(bgm_, -1, fade_ms);
-    else
-        Mix_PlayMusic(bgm_, -1);
+    const int eff_fade = (fade_ms > 0) ? fade_ms : 450;
+    Mix_FadeInMusic(bgm_, -1, eff_fade);
 }
 
 void VnEngine::stop_bgm(int fade_ms) {
     if (!audio_ready_ || bgm_ == nullptr)
         return;
-    if (fade_ms > 0)
-        Mix_FadeOutMusic(fade_ms);
-    else
-        Mix_HaltMusic();
+    Mix_FadeOutMusic((fade_ms > 0) ? fade_ms : 350);
     bgm_name_.clear();
 }
 
