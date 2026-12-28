@@ -1241,7 +1241,7 @@ int main(int argc, char **argv) {
     const bool has_movies = !movies.empty();
 
     SDL_Texture *logo =
-        SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ABGR8888, SDL_TEXTUREACCESS_STATIC, kLogoW, kLogoH);
+        SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STATIC, kLogoW, kLogoH);
     if (logo != nullptr) {
         SDL_UpdateTexture(logo, nullptr, kLogoPixels, kLogoW * 4);
         SDL_SetTextureBlendMode(logo, SDL_BLENDMODE_BLEND);
