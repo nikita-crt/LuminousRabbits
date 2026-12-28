@@ -137,6 +137,7 @@ jobs:
             --add-data "tools/build_haruka_data.py;." `
             --add-data "tools/pack_pak.py;." `
             --add-data "tools/pack_movie.py;." `
+            --add-data "tools/setup_base.py;." `
             --add-data "assets/logo_120.png;." `
             --add-data "dist_win/EntisCli.exe;." `
             tools/setup_gui.py

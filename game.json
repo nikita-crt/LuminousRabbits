@@ -1,0 +1,13 @@
+{
+  "slug": "LuminousRabbits",
+  "title": "Luminous Rabbits",
+  "desktop_name": "Luminous Rabbits Setup",
+  "desktop_comment": "Install Haruka na Sora on PSP and PC (bring your own game data)",
+  "game_name": "Haruka na Sora",
+  "engine": "Entis GLS",
+  "accent": "#9EC5FF",
+  "min_scripts": 110,
+  "has_voices": true,
+  "has_videos": true,
+  "video_source": "lrmv"
+}

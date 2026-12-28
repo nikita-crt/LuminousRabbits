@@ -99,6 +99,7 @@ PY="${PYTHON:-python3}"
   --add-data "$ROOT/tools/csx_compile.py:." \
   --add-data "$ROOT/tools/build_haruka_data.py:." \
   --add-data "$ROOT/tools/pack_pak.py:." \
+  --add-data "$ROOT/tools/setup_base.py:." \
   --add-data "$ROOT/tools/pack_movie.py:." \
   --add-data "$ROOT/assets/logo_120.png:." \
   --add-data "$WORK/EntisCli.exe:." \
@@ -145,16 +146,7 @@ esac
 EOF
 chmod +x "$APPDIR/AppRun"
 
-cat > "$APPDIR/LuminousRabbitsSetup.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Luminous Rabbits Setup
-Comment=Install Haruka na Sora on PSP and PC (bring your own game data)
-Exec=LuminousRabbitsSetup
-Icon=luminousrabbits
-Categories=Game;
-Terminal=false
-EOF
+"$PY" "$ROOT/tools/gen_desktop.py" "$ROOT/game.json" "$APPDIR/LuminousRabbitsSetup.desktop"
 
 cp "$ROOT/assets/logo_120.png" "$APPDIR/luminousrabbits.png"
 cp "$ROOT/assets/logo_120.png" "$APPDIR/.DirIcon"
