@@ -1,3 +1,12 @@
+## v0.1.17
+
+- Added Windows in-place self-updater to Setup launcher (downloads `.exe.new`, swaps via `.bat`, and relaunches automatically instead of only showing the GitHub URL).
+- Synced launcher `APP_VERSION` to `0.1.17`.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.16
 
 - Fixed Windows Setup launcher aborting when `EntisCli.exe` returns exit code `1` after skipping a single undecodable `.eri`/`.mio` entry in `data1.noa`, `data2.noa`, `sound.noa`, or `voice.noa`. Now logs the exact `EntisCli.exe` summary/warnings and continues as long as files were decoded (matching CLI behavior).

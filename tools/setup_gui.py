@@ -35,7 +35,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.16"
+APP_VERSION = "0.1.17"
 GITHUB_REPO = "nikita-crt/LuminousRabbits"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -520,18 +520,86 @@ def launch_gui() -> int:
         tk.Button(win, text="Close", command=win.destroy, padx=16, pady=4).pack(pady=12)
 
     def _on_check_updates():
+        upd_btn.configure(state="disabled", text="Checking...")
         def work():
             try:
                 rel = check_latest_release()
                 tag = rel.get("tag_name", "")
-                if _parse_version(tag) > _parse_version(APP_VERSION):
-                    root.after(0, lambda: messagebox.showinfo(
-                        "Update Available",
-                        f"Luminous Rabbits {tag} is available!\nOpen: {RELEASES_PAGE_URL}"))
-                else:
-                    root.after(0, lambda: upd_btn.configure(text="Up to date!"))
+                if not tag or _parse_version(tag) <= _parse_version(APP_VERSION):
+                    root.after(0, lambda: upd_btn.configure(state="normal", text="Up to date!"))
+                    return
+                assets = {a.get("name", ""): a.get("browser_download_url", "") for a in rel.get("assets", [])}
+                want_name = f"{GAME_FOLDER_NAME}Setup.exe"
+                dl_url = assets.get(want_name) or next((u for n, u in assets.items() if n.endswith(".exe") and u), "")
+                if getattr(sys, "frozen", False) and os.name == "nt" and dl_url:
+                    exe_path = Path(sys.executable).resolve()
+                    tmp_new = exe_path.with_suffix(".exe.new")
+                    def _ask_win():
+                        if not messagebox.askyesno(
+                            "Update Launcher",
+                            f"Luminous Rabbits Setup {tag} is available (you have v{APP_VERSION}).\n\nDownload, replace, and relaunch automatically?",
+                        ):
+                            upd_btn.configure(state="normal", text="Check Updates")
+                            return
+                        def dl_work():
+                            try:
+                                from urllib.request import Request, urlopen
+                                req = Request(dl_url, headers={"User-Agent": f"{GAME_FOLDER_NAME}Setup/{APP_VERSION}"})
+                                with urlopen(req, timeout=60) as resp, open(tmp_new, "wb") as out_f:
+                                    total = int(resp.headers.get("Content-Length") or 0)
+                                    done = 0
+                                    while True:
+                                        chunk = resp.read(65536)
+                                        if not chunk:
+                                            break
+                                        out_f.write(chunk)
+                                        done += len(chunk)
+                                        if total > 0:
+                                            set_progress(min(1.0, done / total), f"Downloading {tag} ({done/1048576:.1f}/{total/1048576:.1f} MB)...")
+                                bat = Path(tempfile.gettempdir()) / f"luminous_swap_{os.getpid()}.bat"
+                                bat.write_text(
+                                    "@echo off\r\n"
+                                    "setlocal\r\n"
+                                    "timeout /t 2 /nobreak >nul\r\n"
+                                    "set /a tries=0\r\n"
+                                    ":retry\r\n"
+                                    f'move /y "{tmp_new}" "{exe_path}" >nul 2>&1\r\n'
+                                    "if errorlevel 1 (\r\n"
+                                    "  set /a tries+=1\r\n"
+                                    "  if %tries% lss 20 (\r\n"
+                                    "    timeout /t 1 /nobreak >nul\r\n"
+                                    "    goto retry\r\n"
+                                    "  )\r\n"
+                                    ")\r\n"
+                                    f'start "" "{exe_path}"\r\n'
+                                    'del "%~f0"\r\n',
+                                    encoding="utf-8",
+                                )
+                                log(f"Downloaded {tag} — replacing and relaunching {exe_path.name}...")
+                                subprocess.Popen(["cmd", "/c", str(bat)], creationflags=0x08000000)
+                                root.after(150, root.destroy)
+                            except Exception as exc:
+                                try:
+                                    if tmp_new.exists():
+                                        tmp_new.unlink()
+                                except OSError:
+                                    pass
+                                root.after(0, lambda err=str(exc): (
+                                    upd_btn.configure(state="normal", text="Check Updates"),
+                                    messagebox.showerror("Update Failed", err),
+                                ))
+                        threading.Thread(target=dl_work, daemon=True).start()
+                    root.after(0, _ask_win)
+                    return
+                root.after(0, lambda: (
+                    upd_btn.configure(state="normal", text="Check Updates"),
+                    messagebox.showinfo("Update Available", f"Luminous Rabbits {tag} is available!\nOpen: {RELEASES_PAGE_URL}"),
+                ))
             except Exception as e:
-                root.after(0, lambda: messagebox.showerror("Update Check", str(e)))
+                root.after(0, lambda err=str(e): (
+                    upd_btn.configure(state="normal", text="Check Updates"),
+                    messagebox.showerror("Update Check", err),
+                ))
         threading.Thread(target=work, daemon=True).start()
 
     upd_btn.configure(command=_on_check_updates)
