@@ -1,3 +1,11 @@
+## v0.1.16
+
+- Fixed Windows Setup launcher aborting when `EntisCli.exe` returns exit code `1` after skipping a single undecodable `.eri`/`.mio` entry in `data1.noa`, `data2.noa`, `sound.noa`, or `voice.noa`. Now logs the exact `EntisCli.exe` summary/warnings and continues as long as files were decoded (matching CLI behavior).
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.15
 
 - Fixed the 1-frame Auto Mode text flicker when advancing to the next line.

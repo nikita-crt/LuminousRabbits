@@ -35,7 +35,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.7"
+APP_VERSION = "0.1.16"
 GITHUB_REPO = "nikita-crt/LuminousRabbits"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -272,23 +272,39 @@ def run_conversion(
         n_sc = bhd.build_scripts(game_dir / "system" / "Haruka.csx", data_out / "scripts")
         log(f"Compiled {n_sc} scenarios.")
 
+        def _run_entis(cmd: list[str], label: str, out_sub: Path, pattern: str) -> None:
+            res = subprocess.run(cmd, check=False, capture_output=True, text=True, errors="replace", **extra_kw)
+            summary = (res.stdout or "").strip()
+            if summary:
+                log(f"  {summary}")
+            err_txt = (res.stderr or "").strip()
+            if res.returncode != 0:
+                if err_txt:
+                    for ln in err_txt.splitlines()[:6]:
+                        log(f"  [warn] {ln}")
+                produced = sum(1 for _ in out_sub.glob(pattern)) if out_sub.is_dir() else 0
+                if produced == 0:
+                    detail = err_txt.splitlines()[0] if err_txt else f"exit code {res.returncode}"
+                    raise RuntimeError(f"{label} failed ({detail})")
+                log(f"  [warn] {label} finished with partial failures ({produced} decoded) — continuing.")
+
         progress(0.18, "Decoding backgrounds & CGs (data1.noa)...")
         bg_pam = tmp / "bg_pam"
-        subprocess.run(ec + ["eri-noa", str(game_dir / "data1.noa"), str(bg_pam)], check=True, **extra_kw)
+        _run_entis(ec + ["eri-noa", str(game_dir / "data1.noa"), str(bg_pam)], "data1.noa", bg_pam, "*.pam")
         n_bg = bhd.convert_pam_dir(bg_pam, data_out / "bg", is_char=False, workers=workers)
         shutil.rmtree(bg_pam, ignore_errors=True)
         log(f"Ready: {n_bg} backgrounds & CGs.")
 
         progress(0.40, "Decoding character sprites (data2.noa)...")
         ch_pam = tmp / "char_pam"
-        subprocess.run(ec + ["eri-noa", str(game_dir / "data2.noa"), str(ch_pam)], check=True, **extra_kw)
+        _run_entis(ec + ["eri-noa", str(game_dir / "data2.noa"), str(ch_pam)], "data2.noa", ch_pam, "*.pam")
         n_ch = bhd.convert_pam_dir(ch_pam, data_out / "char", is_char=True, workers=workers)
         shutil.rmtree(ch_pam, ignore_errors=True)
         log(f"Ready: {n_ch} character sprites.")
 
         progress(0.60, "Converting BGM & SFX (sound.noa)...")
         snd_wav = tmp / "sound_wav"
-        subprocess.run(ec + ["mio-noa", str(game_dir / "sound.noa"), str(snd_wav)], check=True, **extra_kw)
+        _run_entis(ec + ["mio-noa", str(game_dir / "sound.noa"), str(snd_wav)], "sound.noa", snd_wav, "*.wav")
         n_bgm, n_se = bhd.convert_sound_dir(snd_wav, data_out / "bgm", data_out / "se", workers=workers)
         shutil.rmtree(snd_wav, ignore_errors=True)
         log(f"Ready: {n_bgm} BGM tracks, {n_se} SFX.")
@@ -296,7 +312,7 @@ def run_conversion(
         if include_voices and (game_dir / "voice.noa").is_file():
             progress(0.75, "Converting & packing voices (voice.noa -> voice.pak)...")
             v_wav = tmp / "voice_wav"
-            subprocess.run(ec + ["mio-noa", str(game_dir / "voice.noa"), str(v_wav)], check=True, **extra_kw)
+            _run_entis(ec + ["mio-noa", str(game_dir / "voice.noa"), str(v_wav)], "voice.noa", v_wav, "*.wav")
             n_v = bhd.convert_voice_pak(v_wav, data_out / "voice.pak", workers=workers)
             shutil.rmtree(v_wav, ignore_errors=True)
             shutil.rmtree(tmp / "voice_ogg", ignore_errors=True)
