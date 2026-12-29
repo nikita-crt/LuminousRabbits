@@ -1,3 +1,12 @@
+## v0.1.22
+
+- **Fixed long-paragraph truncation & unbroken token overflow:** `SoftText::wrap_px()` now breaks long unbroken tokens safely (UTF-8), and the `Original` textbox wraps once before sizing, raises the line cap to `7`, and auto-expands height cleanly accounting for the speaker header.
+- Synced `kVersion` and `APP_VERSION` to **`0.1.22`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.21
 
 - Synced `kVersion` and installer `APP_VERSION` to **`0.1.21`**.

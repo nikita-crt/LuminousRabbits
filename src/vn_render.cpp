@@ -301,7 +301,16 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
         // speaker icon INSIDE top-left, subtle close 'x' top-right, and teal-blue return arrow.
         const bool is_43 = (prefs.aspect_mode == 0);
         bw = is_43 ? 350 : 460;
-        bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 88 : 74);
+        const int pad_x = 12;
+        const int sp_offset = speaker.empty() ? ((prefs.size == BoxSizeId::Compact) ? 9 : 11) : 21;
+        const int max_vis_lines = std::max(max_lines, 7);
+        const std::vector<std::string> lines =
+            is_end_msg ? std::vector<std::string>{} : st.wrap_px(text, bw - pad_x * 2 - 14, font_sz, body_kind);
+        const int shown_lines = is_end_msg
+                                    ? 2
+                                    : std::max(1, std::min(static_cast<int>(lines.size()), max_vis_lines));
+        const int base_bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 88 : 74);
+        bh = std::max(base_bh, sp_offset + shown_lines * line_h + 6);
         const int bx = (kScreenW - bw) / 2;
         const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
         const int top_a = std::max(70, std::min(235, prefs.opacity_pct * 195 / 100));
@@ -334,7 +343,6 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
 
         const Rgba pc_fill{255, 255, 255, 255};
         const Rgba pc_out{20, 28, 38, 248};
-        const int pad_x = 12;
         int text_top = by + ((prefs.size == BoxSizeId::Compact) ? 9 : 11);
         if (!speaker.empty()) {
             const int ix = bx + pad_x;
@@ -354,8 +362,6 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                              "Press Confirm for next scene, or Back for menu.", {228, 244, 255, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
-            const int max_vis_lines = speaker.empty() ? max_lines : std::max(2, max_lines - 1);
-            const auto lines = st.wrap_px(text, bw - pad_x * 2 - 14, font_sz, body_kind);
             std::size_t budget = visible_chars;
             for (int i = 0; i < static_cast<int>(lines.size()) && i < max_vis_lines; ++i) {
                 if (budget == 0)
