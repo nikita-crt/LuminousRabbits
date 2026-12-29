@@ -1,3 +1,9 @@
+## v0.1.20
+
+- Added **Screen Mode** (`Original 4:3` default / `Cropped (Fill)` / `Stretched`, saved as `aspect_mode` in `ui.cfg`) with a centered `362×272` `4:3` stage matching the native `800×600` PC release.
+- Updated `Original` textbox (`350px`) to match *Haruka na Sora* PC: **mini speaker icon (`🔊`) + speaker name inside top-left** (removed outer floating tab), subtle close glyph top-right, and teal `↵` return arrow.
+- Synced `kVersion` (`0.1.10 → 0.1.20`), auto-hid the textbox during background fades/transitions, and ported unified `OP_SHAKE` / `OP_ZOOM` / `OP_FX` / `OP_TRANSITION` opcodes.
+
 ## v0.1.19
 
 - Fixed Windows self-updater asset lookup to download and extract `<Game>-Windows-and-PSP.zip` (replacing `<Game>Setup.exe` + `EBOOT.PBP` in place and relaunching automatically).

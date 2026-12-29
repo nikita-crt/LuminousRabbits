@@ -443,6 +443,7 @@ void save_ui_prefs(const std::string &data_dir, ThemeId theme, bool animate_bg, 
     out << "hide_extras_notice=" << (box.hide_extras_notice ? 1 : 0) << '\n';
     out << "show_quick_bar=" << (box.show_quick_bar ? 1 : 0) << '\n';
     out << "show_status_pill=" << (box.show_status_pill ? 1 : 0) << '\n';
+    out << "aspect_mode=" << box.aspect_mode << '\n';
     out << "vol_master=" << box.vol_master << '\n';
     out << "vol_bgm=" << box.vol_bgm << '\n';
     out << "vol_sfx=" << box.vol_sfx << '\n';
@@ -525,6 +526,8 @@ void load_ui_prefs(const std::string &data_dir, ThemeId &theme, bool &animate_bg
             box.show_quick_bar = (std::atoi(line.c_str() + 15) != 0);
         } else if (line.rfind("show_status_pill=", 0) == 0) {
             box.show_status_pill = (std::atoi(line.c_str() + 17) != 0);
+        } else if (line.rfind("aspect_mode=", 0) == 0) {
+            box.aspect_mode = std::max(0, std::min(2, std::atoi(line.c_str() + 12)));
         } else if (line.rfind("vol_master=", 0) == 0) {
             box.vol_master = std::max(0, std::min(100, std::atoi(line.c_str() + 11)));
         } else if (line.rfind("vol_bgm=", 0) == 0) {

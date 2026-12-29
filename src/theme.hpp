@@ -119,6 +119,7 @@ struct TextBoxPrefs {
     bool hide_extras_notice{false}; // Suppress startup notice if voices/movies are missing
     bool show_quick_bar{false};      // Show compact button legend under the dialogue box
     bool show_status_pill{false};    // Show top-right scenario/Auto/Skip/Log pill
+    int aspect_mode{0};              // 0 = Original 4:3, 1 = Cropped (Fill), 2 = Stretched
 
     // Independent volume mixer (0..100%)
     int vol_master{90};

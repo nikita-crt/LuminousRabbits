@@ -63,7 +63,7 @@ namespace {
 
 constexpr int kScreenW = 480;
 constexpr int kScreenH = 272;
-constexpr const char *kVersion = "0.1.10";
+constexpr const char *kVersion = "0.1.20";
 
 // Lightweight crash log + unclean-exit breadcrumb (works on PSP, Linux & Windows).
 // Keeps crash.log at <data_dir>/crash.log and tracks last state in <data_dir>/last_session.txt.
@@ -2042,7 +2042,7 @@ int main(int argc, char **argv) {
             if (pressed & act_back)
                 screen = settings_return_screen;
         } else if (screen == Screen::TextBoxSettings) {
-            constexpr int kBoxRows = 22;
+            constexpr int kBoxRows = 23;
             if (pressed & kBtnUp)
                 box_sel = (box_sel + kBoxRows - 1) % kBoxRows;
             if (pressed & kBtnDown)
@@ -2120,6 +2120,9 @@ int main(int argc, char **argv) {
                     break;
                 case 21:
                     box_prefs.auto_wait_voice = !box_prefs.auto_wait_voice;
+                    break;
+                case 22:
+                    box_prefs.aspect_mode = (box_prefs.aspect_mode + delta + 3) % 3;
                     break;
                 default:
                     break;
@@ -2971,6 +2974,13 @@ int main(int argc, char **argv) {
                     draw_toggle_row(renderer, 22, ry, 428, 22, "Auto: Wait for Voice",
                                     box_prefs.auto_wait_voice, sel, t.accent);
                     break;
+                case 22: {
+                    static const char *kAspectNames[3] = {"Original 4:3", "Cropped (Fill)", "Stretched"};
+                    std::snprintf(buf, sizeof buf, "Screen Mode:  <  %s  >",
+                                  kAspectNames[std::max(0, std::min(2, box_prefs.aspect_mode))]);
+                    draw_button(renderer, 22, ry, 428, 22, buf, sel, t.accent);
+                    break;
+                }
                 default:
                     break;
                 }

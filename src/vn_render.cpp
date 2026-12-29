@@ -297,9 +297,11 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
     }
 
     if (prefs.style == BoxStyleId::Original) {
-        // Classic Yosuga no Sora PC dialogue strip: frosted sky-blue gradient + crisp outlined white text.
-        bw = 468;
-        bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 88 : 72);
+        // Authentic Haruka na Sora PC dialogue strip: frosted sky-blue gradient, speaker name + tiny
+        // speaker icon INSIDE top-left, subtle close 'x' top-right, and teal-blue return arrow.
+        const bool is_43 = (prefs.aspect_mode == 0);
+        bw = is_43 ? 350 : 460;
+        bh = (prefs.size == BoxSizeId::Compact) ? 58 : ((prefs.size == BoxSizeId::Large) ? 88 : 74);
         const int bx = (kScreenW - bw) / 2;
         const int by = kScreenH - bh - (prefs.show_quick_bar ? 15 : 4);
         const int top_a = std::max(70, std::min(235, prefs.opacity_pct * 195 / 100));
@@ -324,34 +326,42 @@ void draw_styled_textbox(SDL_Renderer *r, const UiTheme &theme, const TextBoxPre
                 {246, 251, 255, static_cast<std::uint8_t>(std::min(220, top_a + 35))});
         ui_fill(r, bx + kRad, by + 1, bw - kRad * 2, 1,
                 {226, 240, 248, static_cast<std::uint8_t>(top_a * 2 / 3)});
+        // Subtle top-right close glyph matching PC box
+        const int cx_x = bx + bw - 12;
+        const int cx_y = by + 7;
+        ui_fill(r, cx_x, cx_y, 7, 7, {54, 108, 134, 150});
+        ui_fill(r, cx_x + 2, cx_y + 2, 3, 3, {246, 251, 255, 220});
 
         const Rgba pc_fill{255, 255, 255, 255};
         const Rgba pc_out{20, 28, 38, 248};
+        const int pad_x = 12;
+        int text_top = by + ((prefs.size == BoxSizeId::Compact) ? 9 : 11);
         if (!speaker.empty()) {
-            const int sp_sz = std::max(11, font_sz);
-            const int sw = std::max(72, st.measure_width(speaker, sp_sz, FontKind::Title) + 22);
-            ui_fill_round_rect(r, bx + 4, by - 19, sw, 18, 6,
-                               {128, 166, 188, static_cast<std::uint8_t>(std::min(235, top_a + 20))});
-            ui_fill(r, bx + 10, by - 19, sw - 12, 1, {246, 251, 255, 190});
-            st.draw_outlined(bx + 15, by - 16, speaker, pc_fill, pc_out, sp_sz, FontKind::Title);
+            const int ix = bx + pad_x;
+            const int iy = by + 8;
+            ui_fill(r, ix, iy + 2, 3, 4, {246, 251, 255, 235});
+            ui_fill(r, ix + 3, iy + 1, 2, 6, {246, 251, 255, 235});
+            ui_fill(r, ix + 6, iy + 2, 1, 4, {218, 242, 255, 200});
+            const int sp_sz = std::max(10, font_sz - 1);
+            st.draw_outlined(bx + pad_x + 11, by + 5, speaker, pc_fill, pc_out, sp_sz, FontKind::Title);
+            text_top = by + 21;
         }
 
-        const int pad_x = 14;
-        const int pad_y = (prefs.size == BoxSizeId::Compact) ? 9 : 11;
         if (is_end_msg) {
-            st.draw_outlined(bx + pad_x, by + pad_y + 2, "End of converted scenario.", pc_fill, pc_out,
+            st.draw_outlined(bx + pad_x, text_top + 2, "End of converted scenario.", pc_fill, pc_out,
                              font_sz, body_kind);
-            st.draw_outlined(bx + pad_x, by + pad_y + line_h + 4,
+            st.draw_outlined(bx + pad_x, text_top + line_h + 4,
                              "Press Confirm for next scene, or Back for menu.", {228, 244, 255, 255}, pc_out,
                              std::max(10, font_sz - 1), body_kind);
         } else {
+            const int max_vis_lines = speaker.empty() ? max_lines : std::max(2, max_lines - 1);
             const auto lines = st.wrap_px(text, bw - pad_x * 2 - 14, font_sz, body_kind);
             std::size_t budget = visible_chars;
-            for (int i = 0; i < static_cast<int>(lines.size()) && i < max_lines; ++i) {
+            for (int i = 0; i < static_cast<int>(lines.size()) && i < max_vis_lines; ++i) {
                 if (budget == 0)
                     break;
                 const std::string &full_line = lines[static_cast<std::size_t>(i)];
-                const int ly = by + pad_y + i * line_h;
+                const int ly = text_top + i * line_h;
                 if (budget >= full_line.size()) {
                     budget -= full_line.size();
                     st.draw_outlined(bx + pad_x, ly, full_line, pc_fill, pc_out, font_sz, body_kind);
@@ -459,7 +469,7 @@ void VnEngine::render(float elapsed, bool paused) {
     if (!paused)
         tick_playtime(elapsed);
 
-    // Smooth camera pan offset
+    // Smooth camera pan & zoom (clipped to 4:3 stage when Original 4:3 is active).
     int cam_dx = cam_to_x_, cam_dy = cam_to_y_;
     if (cam_start_ >= 0.f) {
         const float ct = (elapsed - cam_start_) / std::max(0.05f, cam_dur_);
@@ -471,20 +481,41 @@ void VnEngine::render(float elapsed, bool paused) {
             cam_dy = cam_from_y_ + static_cast<int>((cam_to_y_ - cam_from_y_) * ease);
         }
     }
-    const int bg_margin = (cam_dx != 0 || cam_dy != 0) ? 16 : 0;
+    float cam_zoom = cam_zoom_to_;
+    if (cam_zoom_start_ >= 0.f) {
+        const float zt = (elapsed - cam_zoom_start_) / std::max(0.05f, cam_zoom_dur_);
+        if (zt >= 1.0f)
+            cam_zoom_start_ = -1.f;
+        else
+            cam_zoom = cam_zoom_from_ + (cam_zoom_to_ - cam_zoom_from_) * std::max(0.f, zt);
+    }
+    cam_zoom = std::max(1.0f, std::min(1.65f, cam_zoom));
+    const int bg_margin = std::max(0, std::max(std::abs(cam_dx), std::abs(cam_dy)) + 4);
+
+    // Stage geometry honoring Screen Mode (0=Original 4:3, 1=Cropped Fill, 2=Stretched)
+    const int aspect_mode = textbox_prefs_.aspect_mode;
+    const int stage_w = (aspect_mode == 0) ? 362 : kScreenW;
+    const int stage_h = (aspect_mode == 1) ? 360 : kScreenH;
+    const int stage_x = (kScreenW - stage_w) / 2;
+    const int stage_y = (kScreenH - stage_h) / 2;
+    const SDL_Rect stage_clip{stage_x, 0, stage_w, kScreenH};
 
     auto draw_bg_layer = [&](SDL_Texture *tex, bool is_solid, SDL_Color solid, std::uint8_t alpha) {
-        SDL_Rect full{-bg_margin + cam_dx, -bg_margin + cam_dy, kScreenW + bg_margin * 2,
-                      kScreenH + bg_margin * 2};
+        const int dw = static_cast<int>(static_cast<float>(stage_w + bg_margin * 2) * cam_zoom);
+        const int dh = static_cast<int>(static_cast<float>(stage_h + bg_margin * 2) * cam_zoom);
+        const int dx = stage_x + (stage_w - dw) / 2 + cam_dx;
+        const int dy = stage_y + (stage_h - dh) / 2 + cam_dy;
+        SDL_Rect full{dx, dy, dw, dh};
         if (!is_solid && tex != nullptr) {
             SDL_SetTextureAlphaMod(tex, alpha);
             SDL_RenderCopy(renderer_, tex, nullptr, &full);
         } else {
-            fill(renderer_, 0, 0, kScreenW, kScreenH, solid.r, solid.g, solid.b, alpha);
+            fill(renderer_, stage_x, 0, stage_w, kScreenH, solid.r, solid.g, solid.b, alpha);
         }
     };
 
     fill(renderer_, 0, 0, kScreenW, kScreenH, 0, 0, 0, 255);
+    SDL_RenderSetClipRect(renderer_, &stage_clip);
 
     if (bg_fade_active_) {
         const float t = (elapsed - bg_fade_start_) / std::max(0.05f, bg_fade_dur_);
@@ -576,10 +607,11 @@ void VnEngine::render(float elapsed, bool paused) {
 
     // Subtle @Tone atmosphere veil
     if (tone_type_ == "monochrome") {
-        fill(renderer_, 0, 0, kScreenW, kScreenH, 40, 44, 52, 86);
+        fill(renderer_, stage_x, 0, stage_w, kScreenH, 40, 44, 52, 86);
     } else if (tone_type_ == "negative" || tone_type_ == "mono_negative") {
-        fill(renderer_, 0, 0, kScreenW, kScreenH, 22, 18, 56, 108);
+        fill(renderer_, stage_x, 0, stage_w, kScreenH, 22, 18, 56, 108);
     }
+    SDL_RenderSetClipRect(renderer_, nullptr);
 
     if (flash_active_) {
         const float ft = (elapsed - flash_start_) / std::max(0.05f, flash_dur_);
@@ -659,9 +691,11 @@ void VnEngine::render(float elapsed, bool paused) {
     const UiTheme &theme = (active_theme_ != nullptr)
                                ? *active_theme_
                                : get_theme(light_theme_ ? ThemeId::SoraSky8Bit : ThemeId::NightRabbit);
-    draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
-                        waiting_ && line_fully_shown_, ended_, vis_chars);
-    render_quick_bar(theme);
+    if (!bg_fade_active_ && !trans_active_) {
+        draw_styled_textbox(renderer_, theme, textbox_prefs_, speaker_, line_, elapsed,
+                            waiting_ && line_fully_shown_, ended_, vis_chars);
+        render_quick_bar(theme);
+    }
 
     // Top-right translucent status pill (scenario + Auto/Skip + Log)
     SoftText &st = soft_text();
