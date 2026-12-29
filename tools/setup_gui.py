@@ -35,7 +35,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.18"
+APP_VERSION = "0.1.19"
 GITHUB_REPO = "nikita-crt/LuminousRabbits"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -529,9 +529,15 @@ def launch_gui() -> int:
                     root.after(0, lambda: upd_btn.configure(state="normal", text="Up to date!"))
                     return
                 assets = {a.get("name", ""): a.get("browser_download_url", "") for a in rel.get("assets", [])}
-                want_name = f"{GAME_FOLDER_NAME}Setup.exe"
-                dl_url = assets.get(want_name) or next((u for n, u in assets.items() if n.endswith(".exe") and u), "")
+                want_zip = f"{GAME_FOLDER_NAME}-Windows-and-PSP.zip"
+                dl_url = (
+                    assets.get(want_zip)
+                    or next((u for n, u in assets.items() if "windows" in n.lower() and n.lower().endswith(".zip") and u), "")
+                    or assets.get(f"{GAME_FOLDER_NAME}Setup.exe")
+                    or next((u for n, u in assets.items() if n.lower().endswith(".exe") and u), "")
+                )
                 if getattr(sys, "frozen", False) and os.name == "nt" and dl_url:
+                    is_zip = dl_url.lower().endswith(".zip")
                     exe_path = Path(sys.executable).resolve()
                     tmp_new = exe_path.with_suffix(".exe.new")
                     def _ask_win():
@@ -543,9 +549,15 @@ def launch_gui() -> int:
                             return
                         def dl_work():
                             try:
+                                import zipfile
                                 from urllib.request import Request, urlopen
+                                dl_dst = tmp_new
+                                upd_dir = None
+                                if is_zip:
+                                    upd_dir = Path(tempfile.mkdtemp(prefix="luminous_upd_"))
+                                    dl_dst = upd_dir / "update.zip"
                                 req = Request(dl_url, headers={"User-Agent": f"{GAME_FOLDER_NAME}Setup/{APP_VERSION}"})
-                                with urlopen(req, timeout=60) as resp, open(tmp_new, "wb") as out_f:
+                                with urlopen(req, timeout=60) as resp, open(dl_dst, "wb") as out_f:
                                     total = int(resp.headers.get("Content-Length") or 0)
                                     done = 0
                                     while True:
@@ -556,6 +568,18 @@ def launch_gui() -> int:
                                         done += len(chunk)
                                         if total > 0:
                                             set_progress(min(1.0, done / total), f"Downloading {tag} ({done/1048576:.1f}/{total/1048576:.1f} MB)...")
+                                if is_zip and upd_dir is not None:
+                                    with zipfile.ZipFile(dl_dst, "r") as zf:
+                                        zf.extractall(upd_dir / "ext")
+                                    ext_root = upd_dir / "ext"
+                                    found_exe = next(ext_root.rglob(f"{GAME_FOLDER_NAME}Setup.exe"), None) or next(ext_root.rglob("*Setup*.exe"), None)
+                                    if found_exe is None:
+                                        raise RuntimeError(f"{GAME_FOLDER_NAME}Setup.exe not found inside update zip.")
+                                    shutil.copy2(found_exe, tmp_new)
+                                    found_eboot = next(ext_root.rglob("EBOOT.PBP"), None)
+                                    if found_eboot is not None:
+                                        shutil.copy2(found_eboot, exe_path.parent / "EBOOT.PBP")
+                                    shutil.rmtree(upd_dir, ignore_errors=True)
                                 bat = Path(tempfile.gettempdir()) / f"luminous_swap_{os.getpid()}.bat"
                                 bat.write_text(
                                     "@echo off\r\n"

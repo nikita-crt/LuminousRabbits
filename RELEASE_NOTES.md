@@ -1,3 +1,12 @@
+## v0.1.19
+
+- Fixed Windows self-updater asset lookup to download and extract `<Game>-Windows-and-PSP.zip` (replacing `<Game>Setup.exe` + `EBOOT.PBP` in place and relaunching automatically).
+- Synced launcher `APP_VERSION` to `0.1.19`.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.18
 
 - Fixed **`MissingMethodException: String.TrimEnd(Char)`** in `EntisCli.exe` on Windows .NET Framework 4.x by calling `TrimEnd(new char[] { '\0' })` inside `ReadNoaEntries()`.
