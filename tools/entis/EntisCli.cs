@@ -597,7 +597,7 @@ static class EntisCli
                 r.ReadUInt32(); // extra
                 uint nameLen = r.ReadUInt32();
                 byte[] nb = r.ReadBytes((int)nameLen);
-                string name = enc.GetString(nb).TrimEnd('\0');
+                string name = enc.GetString(nb).TrimEnd(new char[] { '\0' });
                 if (crypt == 0)
                     list.Add(Tuple.Create(name, (long)offset, (long)size));
             }

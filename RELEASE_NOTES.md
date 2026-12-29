@@ -1,3 +1,11 @@
+## v0.1.18
+
+- Fixed **`MissingMethodException: String.TrimEnd(Char)`** in `EntisCli.exe` on Windows .NET Framework 4.x by calling `TrimEnd(new char[] { '\0' })` inside `ReadNoaEntries()`.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.17
 
 - Added Windows in-place self-updater to Setup launcher (downloads `.exe.new`, swaps via `.bat`, and relaunches automatically instead of only showing the GitHub URL).
