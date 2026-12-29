@@ -2042,7 +2042,7 @@ int main(int argc, char **argv) {
             if (pressed & act_back)
                 screen = settings_return_screen;
         } else if (screen == Screen::TextBoxSettings) {
-            constexpr int kBoxRows = 21;
+            constexpr int kBoxRows = 22;
             if (pressed & kBtnUp)
                 box_sel = (box_sel + kBoxRows - 1) % kBoxRows;
             if (pressed & kBtnDown)
@@ -2117,6 +2117,9 @@ int main(int argc, char **argv) {
                     break;
                 case 20:
                     box_prefs.vol_voice = step_vol(box_prefs.vol_voice);
+                    break;
+                case 21:
+                    box_prefs.auto_wait_voice = !box_prefs.auto_wait_voice;
                     break;
                 default:
                     break;
@@ -2851,7 +2854,7 @@ int main(int argc, char **argv) {
                                           },
                                           t.footer_text, 10, 8);
 
-            constexpr int kTotalRows = 21;
+            constexpr int kTotalRows = 22;
             constexpr int kVisRows = 4;
             lr::clamp_scroll(box_sel, box_scroll, kTotalRows, kVisRows);
 
@@ -2963,6 +2966,10 @@ int main(int argc, char **argv) {
                     std::snprintf(buf, sizeof buf, "%d%%", box_prefs.vol_voice);
                     draw_slider_row(renderer, 22, ry, 428, 22, "Voice Volume", "0%", buf, box_prefs.vol_voice,
                                     0, 100, sel, t.mint);
+                    break;
+                case 21:
+                    draw_toggle_row(renderer, 22, ry, 428, 22, "Auto: Wait for Voice",
+                                    box_prefs.auto_wait_voice, sel, t.accent);
                     break;
                 default:
                     break;
