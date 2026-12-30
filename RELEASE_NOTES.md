@@ -1,3 +1,10 @@
+## v0.1.30
+
+- **Fixed hidden `Screen Mode` option in Text Box & Audio Settings (`src/main.cpp`):** bumped `kTotalRows` from `22` to `23` to match `kBoxRows = 23` so row 22 (`Screen Mode: Original 4:3 / Cropped (Fill) / Stretched`) is now visible and selectable in the menu.
+- No script rebuild required — just update **`EBOOT.PBP`** (via Luminous Hub or GitHub Releases).
+
+---
+
 ## v0.1.29
 
 - **Fixed reversed `Transition(rule, ms)` & real Cotopha FX (`tools/csx_compile.py`, `tools/kag_compile.py`, `src/vn_vm.cpp`):** fixed swapped `Transition` arguments (`args[0]` rule string, `args[1]` duration ms — unlocking **200 real rule wipes** across `WIP_MOZRL`, `WIP_MOZLR`, `CLOUD_A`, `MOZCIR`, `SLIDE_L/R/T/B`), and mapped `Flush` -> `OP_FLASH` (50), `Shake` + `Quake` -> `OP_SHAKE` (176), and `Scroll` -> `OP_CAMERA` (68). Expanded `OP_UPDATE` in `src/vn_vm.cpp` to support all 16 Haruka wipe rules.
