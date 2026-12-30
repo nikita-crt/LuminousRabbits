@@ -50,8 +50,18 @@ OP_MOVE = 25         # args: [id, mx, my, time]
 OP_LEAVE = 26        # args: [id, mx, my, time]
 OP_CAMERA = 27       # args: [x, y, time]
 OP_TONE = 28         # args: [type]
+OP_SHAKE = 32        # args: [amp, time]
+OP_ZOOM = 33         # args: [from_pct, to_pct, time]
 
 ATTR_RE = re.compile(r'([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?:"([^"]*)"|\'([^\']*)\'|([^\x20\t\r\n]+))')
+
+
+def _parse_int(val: str, default: int = 0) -> int:
+    s = val.strip().rstrip(",").strip()
+    try:
+        return int(s)
+    except ValueError:
+        return default
 
 
 def read_text(path: Path) -> str:
@@ -184,6 +194,17 @@ def compile_script(text: str) -> Tuple[List[Tuple[int, List[int]]], StringTable]
                     strings.add(attrs.get("y", "0")),
                     strings.add(attrs.get("time", "800")),
                 ]))
+            elif low == "action":
+                act = attrs.get("action", "").strip().rstrip(",").lower()
+                aid = attrs.get("id", "").strip().rstrip(",")
+                if act == "actionwave" and aid in ("カメラ", "camera", "bg"):
+                    w = abs(_parse_int(attrs.get("width", "0"), 0))
+                    h = abs(_parse_int(attrs.get("height", "0"), 0))
+                    count = max(1, _parse_int(attrs.get("count", "1"), 1))
+                    cycle = max(60, _parse_int(attrs.get("cycle", "150"), 150))
+                    amp = max(3, min(14, max(w, h) // 4))
+                    dur_ms = max(140, min(1500, cycle * count))
+                    ops.append((OP_SHAKE, [strings.add(str(amp)), strings.add(str(dur_ms))]))
             elif low == "tone":
                 ops.append((OP_TONE, [strings.add(attrs.get("type", "").upper())]))
             elif low == "addselect":

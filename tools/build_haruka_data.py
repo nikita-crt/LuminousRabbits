@@ -86,9 +86,10 @@ def resize_char(img: Image.Image) -> Image.Image:
     if pad > 0:
         rgba = rgba.crop((0, 0, sw, sh - pad))
         sw, sh = rgba.size
-    scale = PSP_H / sh
+    scale = min(PSP_H / sh, PSP_W / sw)
     nw = max(1, round(sw * scale))
-    return rgba.resize((nw, PSP_H), Image.Resampling.LANCZOS)
+    nh = max(1, round(sh * scale))
+    return rgba.resize((nw, nh), Image.Resampling.LANCZOS)
 
 
 def convert_pam_dir(pam_dir: Path, out_dir: Path, is_char: bool, workers: int) -> int:

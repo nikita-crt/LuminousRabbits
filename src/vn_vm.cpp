@@ -285,18 +285,20 @@ void VnEngine::run_until_pause() {
                 }
                 if (!rule.empty()) {
                     std::string kind;
-                    if (rule == "wip_lr")
+                    if (rule == "wip_lr" || rule == "wip_mozlr" || rule == "slide_r")
                         kind = "slide_r";
-                    else if (rule == "wip_rl" || rule == "wip_mozrl")
+                    else if (rule == "wip_rl" || rule == "wip_mozrl" || rule == "slide_l" || rule == "slide_cg_l")
                         kind = "slide_l";
-                    else if (rule == "wip_bt" || rule == "wip_mozbt")
+                    else if (rule == "wip_bt" || rule == "wip_mozbt" || rule == "slide_b")
                         kind = "slide_u";
-                    else if (rule == "wip_tb" || rule == "wip_moztb")
+                    else if (rule == "wip_tb" || rule == "wip_moztb" || rule == "slide_t")
                         kind = "slide_d";
                     else if (rule == "wip_mozv" || rule == "wip_mozh")
                         kind = "mosaic";
                     else if (rule == "mozcir" || rule == "mozcir_")
                         kind = "circle";
+                    else if (rule == "cloud_a")
+                        kind = "noise";
                     if (!kind.empty()) {
                         trans_kind_ = kind;
                         trans_active_ = true;

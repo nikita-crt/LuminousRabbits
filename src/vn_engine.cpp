@@ -562,8 +562,11 @@ std::string to_ascii_safe(const std::string &utf8) {
             out += '"';
             break;
         case 0x2013u:
-        case 0x2014u:
             out += '-';
+            break;
+        case 0x2014u:
+        case 0x2015u:
+            out += "\xE2\x80\x94";
             break;
         case 0x2026u:
             out += "...";

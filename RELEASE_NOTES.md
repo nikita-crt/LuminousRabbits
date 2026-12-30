@@ -1,3 +1,12 @@
+## v0.1.29
+
+- **Fixed reversed `Transition(rule, ms)` & real Cotopha FX (`tools/csx_compile.py`, `tools/kag_compile.py`, `src/vn_vm.cpp`):** fixed swapped `Transition` arguments (`args[0]` rule string, `args[1]` duration ms — unlocking **200 real rule wipes** across `WIP_MOZRL`, `WIP_MOZLR`, `CLOUD_A`, `MOZCIR`, `SLIDE_L/R/T/B`), and mapped `Flush` -> `OP_FLASH` (50), `Shake` + `Quake` -> `OP_SHAKE` (176), and `Scroll` -> `OP_CAMERA` (68). Expanded `OP_UPDATE` in `src/vn_vm.cpp` to support all 16 Haruka wipe rules.
+- **Fixed >512 px wide sprites at converter source (`tools/build_haruka_data.py`):** `resize_char()` now scales by `min(272/h, 480/w)`, capping the 7 `540×272` wide sprites cleanly within PSP GU limits.
+- **Authentic em-dash rendering (`src/vn_engine.cpp`):** `to_ascii_safe()` now preserves `U+2014`/`U+2015` (`—`) as true UTF-8 em-dashes.
+- **Upgrade tip:** Update **`EBOOT.PBP`** and run **Rebuild Scripts** in Luminous Hub (`v0.2.5+`) to activate all 200 rule transitions, 176 shakes/quakes, 50 flashes, and 68 camera scrolls!
+
+---
+
 ## v0.1.28
 
 - **Deferred FX clocks & responsive transitions (`src/vn_engine.cpp`, `src/vn_vm.cpp`, `src/vn_render.cpp`):** defers `bg_fade`, `flash`, `camera`, `zoom`, `shake`, `char_fade`, `move_char`, and `trans_start` until the first rendered frame (`-1.f`/`-2.f`) so Memory Stick I/O never eats animations; pauses typewriter/Auto Mode during active transitions and lets Confirm (`X`) finish transitions immediately without skipping unread dialogue. Also wired decaying `OP_SHAKE` camera offset into `vn_render.cpp`.

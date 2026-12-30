@@ -23,6 +23,7 @@ from typing import Dict, List, Optional, Tuple
 from kag_compile import (
     OP_BLACKOUT,
     OP_BGM,
+    OP_CAMERA,
     OP_CHANGE,
     OP_CHAR,
     OP_CLEAR_CHAR,
@@ -34,6 +35,7 @@ from kag_compile import (
     OP_HITRET,
     OP_LEAVE,
     OP_SE,
+    OP_SHAKE,
     OP_STOP_BGM,
     OP_STOP_ENV_SE,
     OP_STOP_SE,
@@ -195,7 +197,7 @@ def normalize_speaker(raw: str) -> str:
 def compile_scenario(name: str, calls: List[Tuple[str, List[object]]], known_scenes: Dict[str, str], next_scene: str) -> Tuple[List[Tuple[int, List[int]]], StringTable, dict]:
     st = StringTable()
     ops: List[Tuple[int, List[int]]] = []
-    stats = {"lines": 0, "voices": 0, "cgs": 0, "chars": 0, "bgms": 0, "ses": 0, "jumps": 0}
+    stats = {"lines": 0, "voices": 0, "cgs": 0, "chars": 0, "bgms": 0, "ses": 0, "jumps": 0, "fx": 0}
     cur_speaker = ""
     cur_voice = ""
     jumped = False
@@ -248,8 +250,44 @@ def compile_scenario(name: str, calls: List[Tuple[str, List[object]]], known_sce
         elif fn == "BustupLeave":
             cid = arg_str(args, 0, "-1")
             ops.append((OP_LEAVE, [st.add(cid), st.add(str(arg_int(args, 1, 0))), st.add(str(arg_int(args, 2, 0))), st.add("300")]))
-        elif fn in ("Update", "Transition"):
+        elif fn == "Update":
             ops.append((OP_UPDATE, [st.add(str(arg_int(args, 0, 0))), st.add("")]))
+        elif fn == "Transition":
+            # Cotopha Transition(rule_str, ms_int): e.g. Transition("WIP_MOZRL", 500)
+            if args and isinstance(args[0], str):
+                rule = arg_str(args, 0).strip().lower()
+                ms = arg_int(args, 1, 500)
+            else:
+                ms = arg_int(args, 0, 500)
+                rule = arg_str(args, 1).strip().lower()
+            ops.append((OP_UPDATE, [st.add(str(ms)), st.add(rule)]))
+            stats["fx"] += 1
+        elif fn == "Flush":
+            col = arg_str(args, 0, "white").strip().lower() or "white"
+            ms = max(120, arg_int(args, 1, 200))
+            ops.append((OP_FLASH, [st.add(col), st.add(str(ms))]))
+            stats["fx"] += 1
+        elif fn == "Shake":
+            amp = max(2, min(14, abs(arg_int(args, 0, 3)) * 2))
+            cnt = max(1, arg_int(args, 1, 5))
+            ms = max(200, min(1200, cnt * 65))
+            ops.append((OP_SHAKE, [st.add(str(amp)), st.add(str(ms))]))
+            stats["fx"] += 1
+        elif fn == "Quake":
+            dx = abs(arg_int(args, 0, 0))
+            dy = abs(arg_int(args, 1, 0))
+            cnt = max(1, arg_int(args, 3, 2))
+            raw_amp = max(dx, dy, abs(arg_int(args, 4, 10)))
+            amp = max(3, min(14, (raw_amp * 480) // 800))
+            ms = max(220, min(1200, cnt * 140))
+            ops.append((OP_SHAKE, [st.add(str(amp)), st.add(str(ms))]))
+            stats["fx"] += 1
+        elif fn == "Scroll":
+            sx = arg_int(args, 0, 0)
+            sy = arg_int(args, 1, 0)
+            ms = max(200, min(8000, arg_int(args, 2, 1000)))
+            ops.append((OP_CAMERA, [st.add(str(sx // 3)), st.add(str(sy // 3)), st.add(str(ms))]))
+            stats["fx"] += 1
         elif fn == "ScPlayBgm":
             bgm = norm_asset(arg_str(args, 0))
             fade = str(arg_int(args, 1, 0))
@@ -320,7 +358,7 @@ def main() -> None:
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    totals = {"scenes": 0, "lines": 0, "voices": 0, "cgs": 0, "chars": 0, "bgms": 0, "ses": 0, "jumps": 0}
+    totals = {"scenes": 0, "lines": 0, "voices": 0, "cgs": 0, "chars": 0, "bgms": 0, "ses": 0, "jumps": 0, "fx": 0}
     index_lines: List[str] = []
 
     for pos_i, fi in enumerate(sc_indices):
