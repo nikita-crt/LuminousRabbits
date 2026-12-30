@@ -584,23 +584,43 @@ void VnEngine::render(float elapsed, bool paused) {
             }
             SDL_SetTextureAlphaMod(slot.texture, alpha);
             int cx = kScreenW / 2;
+            const int scale_half = (aspect_mode == 0) ? 105 : 145;
             if (active_count >= 2 && all_centered) {
                 // Auto-distribute simultaneous sprites cleanly side-by-side instead of overlapping!
                 if (active_count == 2) {
-                    cx = (visible_idx == 0) ? 148 : 332;
+                    const int off = (aspect_mode == 0) ? 72 : 92;
+                    cx = (visible_idx == 0) ? (kScreenW / 2 - off) : (kScreenW / 2 + off);
                 } else {
-                    const int span = 296;
+                    const int span = (aspect_mode == 0) ? 216 : 296;
                     cx = (kScreenW - span) / 2 + (span * visible_idx) / std::max(1, active_count - 1);
+                }
+            } else if (active_count == 2 && std::abs(slot.x) <= 20) {
+                // When one character stays at x=0 while the other shifts sideways, nudge the centered
+                // character slightly opposite so both stay clearly visible side-by-side inside 4:3.
+                int other_x = 0;
+                for (const CharSlot &o : chars_) {
+                    if (o.texture != nullptr && &o != &slot) {
+                        other_x = o.x;
+                        break;
+                    }
+                }
+                if (std::abs(other_x) >= 120) {
+                    const int nudge = (aspect_mode == 0) ? 58 : 64;
+                    cx = kScreenW / 2 + ((other_x > 0) ? -nudge : nudge);
+                } else {
+                    const int clamped_x = std::max(-320, std::min(320, slot.x));
+                    cx = kScreenW / 2 + (clamped_x * scale_half) / 320;
                 }
             } else {
                 // Softly scale & clamp PC 800px offsets so extreme values (e.g. x=400) never clip off-screen.
                 const int clamped_x = std::max(-320, std::min(320, slot.x));
-                cx = kScreenW / 2 + (clamped_x * 145) / 320;
+                cx = kScreenW / 2 + (clamped_x * scale_half) / 320;
             }
             // Extra safety guard for wide sprites near the left/right edges when 2+ characters share the
-            // stage.
+            // stage (respecting active 4:3 pillarbox bounds).
             if (active_count >= 2) {
-                cx = std::max(96, std::min(kScreenW - 96, cx));
+                const int pad = (aspect_mode == 0) ? 74 : 96;
+                cx = std::max(stage_x + pad, std::min(stage_x + stage_w - pad, cx));
             }
             cx += cam_dx / 2;
             const int dst_y = kScreenH - slot.h + slot.bottom_pad + slot.y * kScreenH / 600 + cam_dy / 2;

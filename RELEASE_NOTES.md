@@ -1,3 +1,17 @@
+## v0.1.25
+
+- **Fixed ghost characters & 2 MB PSP VRAM overflow across location cuts (`src/vn_vm.cpp`):** `OP_CG` now clears active character textures when transitioning between different `bXX*` location backgrounds (e.g. `b19a` → `b18a`), while preserving characters during same-room lighting swaps (`b02a` → `b02c`). Prevents lingering sprites from stacking past the PSP's 2 MB VRAM limit and dropping newly appearing characters (fixes **314** scene cuts across *Haruka na Sora*).
+- **Improved 4:3 sprite framing & edge clamping (`src/vn_render.cpp`):**
+  - Tightened auto-distributed spacing in `Original 4:3` mode (`off=72` for 2 sprites, `span=216` for 3+).
+  - When 2 characters share the stage and one stays at `x=0` while the other shifts sideways (`|other_x| >= 120`), gently nudges the centered character opposite (`±58px` in 4:3 / `±64px` in wide) and scales offsets proportionally (`105/320` in 4:3) so both stay clearly visible side-by-side.
+  - Clamps multi-character positions inside active pillarbox bounds (`stage_x + pad .. stage_x + stage_w - pad`).
+- No script rebuild required — just update **`EBOOT.PBP`** (via Luminous Hub or GitHub Releases).
+- Synced `kVersion` and `APP_VERSION` to **`0.1.25`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.24
 
 - **Setup Launcher reliability & Windows/Linux polish (`tools/setup_gui.py`, `tools/setup_base.py`):**

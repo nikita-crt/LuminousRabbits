@@ -87,6 +87,17 @@ bool is_event_cg_name(const std::string &lower_name) {
     return lower_name.rfind("sp", 0) == 0 || lower_name.rfind("cg", 0) == 0;
 }
 
+// True when switching from one Yosuga/Haruka location background (e.g. b19a) to a different
+// location (e.g. b18a) — NOT same-room lighting swaps like b02a -> b02c.
+bool is_scene_location_change(const std::string &prev_low, const std::string &next_low) {
+    if (prev_low.empty() || next_low.empty() || prev_low == next_low)
+        return false;
+    if (prev_low[0] == 'b' && next_low[0] == 'b' && prev_low.size() >= 3 && next_low.size() >= 3) {
+        return prev_low.compare(0, 3, next_low, 0, 3) != 0;
+    }
+    return false;
+}
+
 } // namespace
 
 const std::string &VnEngine::str(std::uint32_t id) const {
@@ -250,7 +261,8 @@ void VnEngine::run_until_pause() {
         case OP_CG:
             if (!ins.args.empty()) {
                 const std::string cg = str(ins.args[0]);
-                if (is_event_cg_name(lower_str(cg)))
+                const std::string cg_low = lower_str(cg);
+                if (is_event_cg_name(cg_low) || is_scene_location_change(lower_str(bg_name_), cg_low))
                     clear_char_textures();
                 set_bg(cg, true);
             }
