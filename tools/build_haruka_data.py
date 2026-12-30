@@ -25,7 +25,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
-from typing import List, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from PIL import Image
 
@@ -92,9 +92,16 @@ def resize_char(img: Image.Image) -> Image.Image:
     return rgba.resize((nw, nh), Image.Resampling.LANCZOS)
 
 
-def convert_pam_dir(pam_dir: Path, out_dir: Path, is_char: bool, workers: int) -> int:
+def convert_pam_dir(
+    pam_dir: Path,
+    out_dir: Path,
+    is_char: bool,
+    workers: int,
+    progress_cb: Optional[Callable[[int, int], None]] = None,
+) -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     pams = sorted(pam_dir.glob("*.pam"))
+    total = len(pams)
 
     def do_one(p: Path) -> bool:
         dst = out_dir / f"{p.stem.lower()}.png"
@@ -111,18 +118,28 @@ def convert_pam_dir(pam_dir: Path, out_dir: Path, is_char: bool, workers: int) -
         for f in as_completed(futs):
             if f.result():
                 done += 1
+            if progress_cb is not None and (done % 25 == 0 or done == total):
+                progress_cb(done, total)
     return done
 
 
+_FFMPEG_CACHE: Optional[str] = None
+
+
 def ffmpeg_exe() -> str:
+    global _FFMPEG_CACHE
+    if _FFMPEG_CACHE is not None:
+        return _FFMPEG_CACHE
     try:
         import imageio_ffmpeg
         p = imageio_ffmpeg.get_ffmpeg_exe()
         if p and Path(p).is_file():
+            _FFMPEG_CACHE = p
             return p
     except Exception:
         pass
-    return shutil.which("ffmpeg") or "ffmpeg"
+    _FFMPEG_CACHE = shutil.which("ffmpeg") or "ffmpeg"
+    return _FFMPEG_CACHE
 
 
 def wav_to_ogg(wav: Path, ogg: Path, quality: str = "2", mono: bool = False) -> bool:
@@ -138,10 +155,40 @@ def wav_to_ogg(wav: Path, ogg: Path, quality: str = "2", mono: bool = False) -> 
     return res.returncode == 0 and ogg.exists()
 
 
-def convert_sound_dir(wav_dir: Path, bgm_dir: Path, se_dir: Path, workers: int) -> Tuple[int, int]:
+def wav_batch_to_ogg(pairs: List[Tuple[Path, Path]], quality: str = "1", mono: bool = True) -> int:
+    """Convert a batch of (wav, ogg) pairs in ONE ffmpeg invocation (~30x fewer process launches on Windows)."""
+    todo = [(w, o) for w, o in pairs if not (o.exists() and o.stat().st_size > 0)]
+    if not todo:
+        return len(pairs)
+    for _, o in todo:
+        o.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [ffmpeg_exe(), "-y", "-v", "error"]
+    for w, _ in todo:
+        cmd += ["-i", str(w)]
+    for idx, (_, o) in enumerate(todo):
+        cmd += ["-map", f"{idx}:a", "-vn", "-c:a", "libvorbis", "-q:a", quality]
+        if mono:
+            cmd += ["-ac", "1"]
+        cmd.append(str(o))
+    extra_kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
+    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **extra_kw)
+    if res.returncode == 0:
+        return sum(1 for _, o in pairs if o.exists() and o.stat().st_size > 0)
+    # Fallback: convert individually so one corrupt file never drops the whole batch.
+    return sum(1 for w, o in pairs if wav_to_ogg(w, o, quality=quality, mono=mono))
+
+
+def convert_sound_dir(
+    wav_dir: Path,
+    bgm_dir: Path,
+    se_dir: Path,
+    workers: int,
+    progress_cb: Optional[Callable[[int, int], None]] = None,
+) -> Tuple[int, int]:
     wavs = sorted(wav_dir.glob("*.wav"))
     bgm_dir.mkdir(parents=True, exist_ok=True)
     se_dir.mkdir(parents=True, exist_ok=True)
+    total = len(wavs)
 
     def do_one(w: Path) -> str:
         stem = w.stem.lower()
@@ -150,30 +197,40 @@ def convert_sound_dir(wav_dir: Path, bgm_dir: Path, se_dir: Path, workers: int) 
         wav_to_ogg(w, dst, quality="4" if is_bgm else "2", mono=not is_bgm)
         return "bgm" if is_bgm else "se"
 
-    bgm_n = se_n = 0
+    bgm_n = se_n = done = 0
     with ThreadPoolExecutor(max_workers=workers) as ex:
         for kind in as_completed([ex.submit(do_one, w) for w in wavs]):
             if kind.result() == "bgm":
                 bgm_n += 1
             else:
                 se_n += 1
+            done += 1
+            if progress_cb is not None and (done % 10 == 0 or done == total):
+                progress_cb(done, total)
     return bgm_n, se_n
 
 
-def convert_voice_pak(wav_dir: Path, out_pak: Path, workers: int) -> int:
+def convert_voice_pak(
+    wav_dir: Path,
+    out_pak: Path,
+    workers: int,
+    progress_cb: Optional[Callable[[int, int], None]] = None,
+    batch_size: int = 32,
+) -> int:
     wavs = sorted(wav_dir.glob("*.wav"))
     ogg_tmp = wav_dir.parent / "voice_ogg"
     ogg_tmp.mkdir(parents=True, exist_ok=True)
-
-    def do_one(w: Path) -> bool:
-        dst = ogg_tmp / f"{w.stem.lower()}.ogg"
-        return wav_to_ogg(w, dst, quality="1", mono=True)
+    total = len(wavs)
+    pairs = [(w, ogg_tmp / f"{w.stem.lower()}.ogg") for w in wavs]
+    batches = [pairs[i : i + batch_size] for i in range(0, total, batch_size)]
 
     ok = 0
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        for f in as_completed([ex.submit(do_one, w) for w in wavs]):
-            if f.result():
-                ok += 1
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        futs = [ex.submit(wav_batch_to_ogg, b, "1", True) for b in batches]
+        for f in as_completed(futs):
+            ok += f.result()
+            if progress_cb is not None:
+                progress_cb(min(ok, total), total)
     pack_pak.pack_dir_to_pak(ogg_tmp, out_pak)
     return ok
 

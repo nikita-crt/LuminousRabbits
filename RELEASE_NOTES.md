@@ -1,3 +1,11 @@
+## v0.1.31
+
+- **Much faster Windows 11 voice conversion (`tools/build_haruka_data.py`, `tools/setup_gui.py`):** batched `ffmpeg` encoding (32 WAVs per invocation — ~32× fewer `ffmpeg.exe` process launches & Windows Defender scans), cached `ffmpeg_exe()` lookup, and gentler Windows worker cap (`min(4, max(2, cpu_count - 1))`) so the desktop stays responsive.
+- **Live progress & reuse existing `voice.pak` (`tools/setup_gui.py`):** added live progress counters across backgrounds, sprites, audio, and voices (`Converting voices (d / t)...`), and automatically reuses an existing valid `voice.pak` (`>= 8,000` lines) instead of re-encoding all 8,433 files.
+- No script rebuild or `EBOOT.PBP` change required — this upgrade speeds up the Windows/Linux Setup installer.
+
+---
+
 ## v0.1.30
 
 - **Fixed hidden `Screen Mode` option in Text Box & Audio Settings (`src/main.cpp`):** bumped `kTotalRows` from `22` to `23` to match `kBoxRows = 23` so row 22 (`Screen Mode: Original 4:3 / Cropped (Fill) / Stretched`) is now visible and selectable in the menu.

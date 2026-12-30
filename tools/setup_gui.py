@@ -40,7 +40,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.30"
+APP_VERSION = "0.1.31"
 GITHUB_REPO = "nikita-crt/LuminousRabbits"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -250,7 +250,9 @@ def run_conversion(
         data_out.mkdir(parents=True, exist_ok=True)
         tmp.mkdir(parents=True, exist_ok=True)
         ec = [str(entis)] if os.name == "nt" else ["mono", str(entis)]
-        workers = max(2, os.cpu_count() or 4)
+        cpu_n = os.cpu_count() or 4
+        # Keep one core free on Windows so Defender/desktop stay responsive during batch encoding.
+        workers = min(4, max(2, cpu_n - 1)) if os.name == "nt" else max(2, cpu_n)
         extra_kw = {"creationflags": 0x08000000} if os.name == "nt" else {}
 
         progress(0.05, "Compiling Haruka.csx story scripts...")
@@ -276,32 +278,50 @@ def run_conversion(
         progress(0.18, "Decoding backgrounds & CGs (data1.noa)...")
         bg_pam = tmp / "bg_pam"
         _run_entis(ec + ["eri-noa", str(game_dir / "data1.noa"), str(bg_pam)], "data1.noa", bg_pam, "*.pam")
-        n_bg = bhd.convert_pam_dir(bg_pam, data_out / "bg", is_char=False, workers=workers)
+        n_bg = bhd.convert_pam_dir(
+            bg_pam, data_out / "bg", is_char=False, workers=workers,
+            progress_cb=lambda d, t: progress(0.18 + 0.20 * (d / max(1, t)), f"Converting backgrounds ({d}/{t})..."),
+        )
         shutil.rmtree(bg_pam, ignore_errors=True)
         log(f"Ready: {n_bg} backgrounds & CGs.")
 
         progress(0.40, "Decoding character sprites (data2.noa)...")
         ch_pam = tmp / "char_pam"
         _run_entis(ec + ["eri-noa", str(game_dir / "data2.noa"), str(ch_pam)], "data2.noa", ch_pam, "*.pam")
-        n_ch = bhd.convert_pam_dir(ch_pam, data_out / "char", is_char=True, workers=workers)
+        n_ch = bhd.convert_pam_dir(
+            ch_pam, data_out / "char", is_char=True, workers=workers,
+            progress_cb=lambda d, t: progress(0.40 + 0.18 * (d / max(1, t)), f"Converting sprites ({d}/{t})..."),
+        )
         shutil.rmtree(ch_pam, ignore_errors=True)
         log(f"Ready: {n_ch} character sprites.")
 
         progress(0.60, "Converting BGM & SFX (sound.noa)...")
         snd_wav = tmp / "sound_wav"
         _run_entis(ec + ["mio-noa", str(game_dir / "sound.noa"), str(snd_wav)], "sound.noa", snd_wav, "*.wav")
-        n_bgm, n_se = bhd.convert_sound_dir(snd_wav, data_out / "bgm", data_out / "se", workers=workers)
+        n_bgm, n_se = bhd.convert_sound_dir(
+            snd_wav, data_out / "bgm", data_out / "se", workers=workers,
+            progress_cb=lambda d, t: progress(0.60 + 0.12 * (d / max(1, t)), f"Converting audio ({d}/{t})..."),
+        )
         shutil.rmtree(snd_wav, ignore_errors=True)
         log(f"Ready: {n_bgm} BGM tracks, {n_se} SFX.")
 
         if include_voices and (game_dir / "voice.noa").is_file():
-            progress(0.75, "Converting & packing voices (voice.noa -> voice.pak)...")
-            v_wav = tmp / "voice_wav"
-            _run_entis(ec + ["mio-noa", str(game_dir / "voice.noa"), str(v_wav)], "voice.noa", v_wav, "*.wav")
-            n_v = bhd.convert_voice_pak(v_wav, data_out / "voice.pak", workers=workers)
-            shutil.rmtree(v_wav, ignore_errors=True)
-            shutil.rmtree(tmp / "voice_ogg", ignore_errors=True)
-            log(f"Packed {n_v} voice lines into voice.pak.")
+            existing_pak = target / "data" / "voice.pak"
+            existing_cnt = _read_lrpk_count(existing_pak)
+            if existing_cnt and existing_cnt >= 8000:
+                log(f"Reusing existing voice.pak ({existing_cnt:,} voice lines) — skipping re-encode.")
+                progress(0.88, f"Reusing existing voice.pak ({existing_cnt:,} lines)...")
+            else:
+                progress(0.74, "Extracting voices (voice.noa)...")
+                v_wav = tmp / "voice_wav"
+                _run_entis(ec + ["mio-noa", str(game_dir / "voice.noa"), str(v_wav)], "voice.noa", v_wav, "*.wav")
+                n_v = bhd.convert_voice_pak(
+                    v_wav, data_out / "voice.pak", workers=workers,
+                    progress_cb=lambda d, t: progress(0.76 + 0.13 * (d / max(1, t)), f"Converting voices ({d:,} / {t:,})..."),
+                )
+                shutil.rmtree(v_wav, ignore_errors=True)
+                shutil.rmtree(tmp / "voice_ogg", ignore_errors=True)
+                log(f"Packed {n_v} voice lines into voice.pak.")
 
         shutil.rmtree(tmp, ignore_errors=True)
 
