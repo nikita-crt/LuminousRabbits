@@ -23,10 +23,15 @@ from pathlib import Path
 
 from setup_base import (
     detect_psp_roots as _core_detect_psp_roots,
+    enable_windows_dpi_awareness as _core_enable_dpi,
     is_psp_root as _core_is_psp_root,
+    launch_player_env as _core_player_env,
+    load_launcher_config as _core_load_cfg,
     make_ssl_context as _core_make_ssl_context,
     parse_version as _core_parse_version,
     resolve_psp_game_dir as _core_resolve_psp_game_dir,
+    save_launcher_config as _core_save_cfg,
+    ui_fonts as _core_ui_fonts,
 )
 from typing import Callable, Optional
 from urllib.request import Request, urlopen
@@ -35,7 +40,7 @@ TOOLS_DIR = Path(__file__).resolve().parent
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
-APP_VERSION = "0.1.23"
+APP_VERSION = "0.1.24"
 GITHUB_REPO = "nikita-crt/LuminousRabbits"
 RELEASES_API_URL = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
 RELEASES_PAGE_URL = f"https://github.com/{GITHUB_REPO}/releases"
@@ -150,27 +155,7 @@ def _is_psp_root(path: Path) -> bool:
 
 
 def detect_psp_roots() -> list[Path]:
-    found: list[Path] = []
-    if os.name == "nt":
-        for letter in string.ascii_uppercase:
-            root = Path(f"{letter}:\\")
-            if root.exists() and _is_psp_root(root):
-                found.append(root)
-    else:
-        for base in (Path("/run/media"), Path("/media"), Path("/mnt")):
-            if not base.is_dir():
-                continue
-            for child in base.iterdir():
-                if _is_psp_root(child):
-                    found.append(child)
-                elif child.is_dir():
-                    try:
-                        for sub in child.iterdir():
-                            if _is_psp_root(sub):
-                                found.append(sub)
-                    except PermissionError:
-                        pass
-    return found
+    return _core_detect_psp_roots()
 
 
 def resolve_install_target(raw_path: Path) -> tuple[Path, bool]:
@@ -373,6 +358,9 @@ def launch_gui() -> int:
     TEXT = "#1D2D44"
     MUTED = "#5C6F87"
 
+    _core_enable_dpi()
+    UI_FONT, MONO_FONT = _core_ui_fonts()
+    _cfg = _core_load_cfg(GAME_FOLDER_NAME)
     root = tk.Tk()
     root.title(f"Luminous Rabbits Setup v{APP_VERSION} — Haruka na Sora PSP & PC")
     root.geometry("690x560")
@@ -400,9 +388,9 @@ def launch_gui() -> int:
     title_box = tk.Frame(header, bg=HEADER)
     title_box.pack(side="left", fill="y", pady=12)
     tk.Label(title_box, text=f"Luminous Rabbits Setup  v{APP_VERSION}",
-             font=("Segoe UI", 16, "bold"), fg="#FFFFFF", bg=HEADER).pack(anchor="w")
+             font=(UI_FONT, 16, "bold"), fg="#FFFFFF", bg=HEADER).pack(anchor="w")
     tk.Label(title_box, text="Haruka na Sora (Entis GLS)  ·  PSP, PPSSPP, Linux & Windows",
-             font=("Segoe UI", 9), fg="#E5F0FF", bg=HEADER).pack(anchor="w")
+             font=(UI_FONT, 9), fg="#E5F0FF", bg=HEADER).pack(anchor="w")
 
     upd_btn = tk.Button(header, text="Check Updates", relief="flat", bg="#3B73CC", fg="#FFFFFF",
                         activebackground="#2E5FA8", activeforeground="#FFFFFF", padx=12, pady=5)
@@ -411,40 +399,40 @@ def launch_gui() -> int:
     body = tk.Frame(root, bg=BG, padx=20, pady=14)
     body.pack(fill="both", expand=True)
 
-    game_var = tk.StringVar()
-    out_var = tk.StringVar()
+    game_var = tk.StringVar(value=str(_cfg.get("game_dir") or ""))
+    out_var = tk.StringVar(value=str(_cfg.get("out_dir") or ""))
     voices_var = tk.BooleanVar(value=True)
     status_var = tk.StringVar(value="Select your Haruka na Sora PC folder to begin.")
     game_msg_var = tk.StringVar(value="")
     out_msg_var = tk.StringVar(value="")
 
     tk.Label(body, text="1. PC Game Folder (where data1.noa & system/Haruka.csx live)",
-             font=("Segoe UI", 10, "bold"), fg=TEXT, bg=BG).pack(anchor="w")
+             font=(UI_FONT, 10, "bold"), fg=TEXT, bg=BG).pack(anchor="w")
     r1 = tk.Frame(body, bg=BG)
     r1.pack(fill="x", pady=(3, 1))
-    tk.Entry(r1, textvariable=game_var, font=("Segoe UI", 10)).pack(side="left", fill="x", expand=True, ipady=3)
+    tk.Entry(r1, textvariable=game_var, font=(UI_FONT, 10)).pack(side="left", fill="x", expand=True, ipady=3)
     tk.Button(r1, text="Browse...", width=10, command=lambda: _pick_game()).pack(side="left", padx=(8, 0))
-    tk.Label(body, textvariable=game_msg_var, font=("Segoe UI", 9), fg="#1F7A4D", bg=BG).pack(anchor="w", pady=(0, 8))
+    tk.Label(body, textvariable=game_msg_var, font=(UI_FONT, 9), fg="#1F7A4D", bg=BG).pack(anchor="w", pady=(0, 8))
 
     tk.Label(body, text="2. Output Folder (auto-routes PSP drives into PSP/GAME/LuminousRabbits)",
-             font=("Segoe UI", 10, "bold"), fg=TEXT, bg=BG).pack(anchor="w")
+             font=(UI_FONT, 10, "bold"), fg=TEXT, bg=BG).pack(anchor="w")
     r2 = tk.Frame(body, bg=BG)
     r2.pack(fill="x", pady=(3, 1))
-    tk.Entry(r2, textvariable=out_var, font=("Segoe UI", 10)).pack(side="left", fill="x", expand=True, ipady=3)
+    tk.Entry(r2, textvariable=out_var, font=(UI_FONT, 10)).pack(side="left", fill="x", expand=True, ipady=3)
     tk.Button(r2, text="Detect PSP", bg="#1D8F5A", fg="#FFFFFF", relief="flat", padx=10,
               command=lambda: _detect_psp()).pack(side="left", padx=(8, 0))
     tk.Button(r2, text="Browse...", width=10, command=lambda: _pick_out()).pack(side="left", padx=(6, 0))
-    tk.Label(body, textvariable=out_msg_var, font=("Segoe UI", 9), fg="#1F7A4D", bg=BG).pack(anchor="w", pady=(0, 8))
+    tk.Label(body, textvariable=out_msg_var, font=(UI_FONT, 9), fg="#1F7A4D", bg=BG).pack(anchor="w", pady=(0, 8))
 
     tk.Checkbutton(body, text="Include full voice acting (voice.noa → voice.pak, ~300 MB)",
                    variable=voices_var, bg=BG, fg=TEXT, activebackground=BG,
-                   font=("Segoe UI", 9)).pack(anchor="w", pady=(0, 8))
+                   font=(UI_FONT, 9)).pack(anchor="w", pady=(0, 8))
 
     bar = ttk.Progressbar(body, mode="determinate", maximum=100)
     bar.pack(fill="x", pady=(0, 4))
-    tk.Label(body, textvariable=status_var, font=("Segoe UI", 9), fg=MUTED, bg=BG).pack(anchor="w")
+    tk.Label(body, textvariable=status_var, font=(UI_FONT, 9), fg=MUTED, bg=BG).pack(anchor="w")
 
-    log_box = tk.Text(body, height=8, font=("Consolas", 9), bg="#FFFFFF", fg=TEXT, relief="solid", bd=1)
+    log_box = tk.Text(body, height=8, font=(MONO_FONT, 9), bg="#FFFFFF", fg=TEXT, relief="solid", bd=1)
     log_box.pack(fill="both", expand=True, pady=(6, 10))
 
     def log(msg: str) -> None:
@@ -481,11 +469,15 @@ def launch_gui() -> int:
         d = filedialog.askdirectory(title="Select Haruka na Sora PC Game Folder")
         if d:
             game_var.set(d)
+            _cfg["game_dir"] = d
+            _core_save_cfg(GAME_FOLDER_NAME, _cfg)
 
     def _pick_out():
         d = filedialog.askdirectory(title="Select Output Folder or PSP Drive")
         if d:
             out_var.set(d)
+            _cfg["out_dir"] = d
+            _core_save_cfg(GAME_FOLDER_NAME, _cfg)
 
     def _detect_psp():
         roots = detect_psp_roots()
@@ -507,16 +499,16 @@ def launch_gui() -> int:
         win.title("Luminous Rabbits — Check Install")
         win.geometry("560x420")
         win.configure(bg=BG)
-        tk.Label(win, text=f"Target: {target}", font=("Segoe UI", 9, "bold"), fg=TEXT, bg=BG).pack(anchor="w", padx=16, pady=(12, 8))
+        tk.Label(win, text=f"Target: {target}", font=(UI_FONT, 9, "bold"), fg=TEXT, bg=BG).pack(anchor="w", padx=16, pady=(12, 8))
         for status, title, detail in checks:
             row = tk.Frame(win, bg="#FFFFFF", bd=1, relief="solid")
             row.pack(fill="x", padx=16, pady=3)
             badge_bg = "#1D8F5A" if status == "OK" else ("#C66D12" if status == "WARN" else "#C0392B")
-            tk.Label(row, text=status, width=5, fg="#FFFFFF", bg=badge_bg, font=("Segoe UI", 9, "bold")).pack(side="left", fill="y")
+            tk.Label(row, text=status, width=5, fg="#FFFFFF", bg=badge_bg, font=(UI_FONT, 9, "bold")).pack(side="left", fill="y")
             info = tk.Frame(row, bg="#FFFFFF", padx=10, pady=6)
             info.pack(side="left", fill="x", expand=True)
-            tk.Label(info, text=title, font=("Segoe UI", 10, "bold"), fg=TEXT, bg="#FFFFFF").pack(anchor="w")
-            tk.Label(info, text=detail, font=("Segoe UI", 9), fg=MUTED, bg="#FFFFFF").pack(anchor="w")
+            tk.Label(info, text=title, font=(UI_FONT, 10, "bold"), fg=TEXT, bg="#FFFFFF").pack(anchor="w")
+            tk.Label(info, text=detail, font=(UI_FONT, 9), fg=MUTED, bg="#FFFFFF").pack(anchor="w")
         tk.Button(win, text="Close", command=win.destroy, padx=16, pady=4).pack(pady=12)
 
     def _on_check_updates():
@@ -631,7 +623,7 @@ def launch_gui() -> int:
     btns = tk.Frame(body, bg=BG)
     btns.pack(fill="x")
     go_btn = tk.Button(btns, text="Convert & Prepare", bg=HEADER, fg="#FFFFFF", relief="flat",
-                       font=("Segoe UI", 10, "bold"), padx=16, pady=7)
+                       font=(UI_FONT, 10, "bold"), padx=16, pady=7)
     go_btn.pack(side="left")
     tk.Button(btns, text="Check Install", padx=12, pady=7, command=_show_check).pack(side="left", padx=(8, 0))
     tk.Button(btns, text="Open Folder", padx=12, pady=7,
@@ -645,8 +637,11 @@ def launch_gui() -> int:
         exe = target / ("LuminousRabbits.exe" if os.name == "nt" else "LuminousRabbits")
         if not exe.is_file():
             exe = find_player_binary() or exe
+        if not (target / "data" / "scripts").is_dir():
+            messagebox.showwarning(GAME_FOLDER_NAME, f"No converted data/scripts found in:\n{target}\n\nRun Convert & Prepare first.")
+            return
         if exe.is_file():
-            subprocess.Popen([str(exe)], cwd=str(target))
+            subprocess.Popen([str(exe)], cwd=str(target), env=_core_player_env(exe, app_dir()))
         else:
             messagebox.showwarning("Luminous Rabbits", f"Player binary not found in {target}")
 
@@ -667,7 +662,7 @@ def launch_gui() -> int:
                 root.after(0, lambda: messagebox.showinfo("Luminous Rabbits", f"Done! Ready in:\n{target}"))
             except Exception as e:
                 log(f"ERROR: {e}")
-                root.after(0, lambda: (status_var.set(f"Error: {e}"), messagebox.showerror("Error", str(e))))
+                root.after(0, lambda err=str(e): (status_var.set(f"Error: {err}"), messagebox.showerror("Error", err)))
             finally:
                 root.after(0, lambda: go_btn.configure(state="normal"))
 
@@ -676,7 +671,7 @@ def launch_gui() -> int:
     go_btn.configure(command=_start)
 
     tk.Label(root, text="No game files are included or uploaded  ·  Luminous Rabbits is open-source (MIT)",
-             font=("Segoe UI", 8), fg=MUTED, bg=BG).pack(pady=(0, 8))
+             font=(UI_FONT, 8), fg=MUTED, bg=BG).pack(pady=(0, 8))
 
     root.mainloop()
     return 0
@@ -684,6 +679,7 @@ def launch_gui() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Luminous Rabbits GUI/CLI Setup Tool (Haruka na Sora)")
+    parser.add_argument("--version", action="version", version=f"{GAME_FOLDER_NAME} Setup {APP_VERSION}")
     parser.add_argument("--game-dir", type=Path, help="Path to Haruka na Sora PC folder")
     parser.add_argument("--out", type=Path, help="Output folder or PSP drive")
     parser.add_argument("--no-voices", action="store_true", help="Skip voice.pak conversion")
