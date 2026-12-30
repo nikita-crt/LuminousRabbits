@@ -19,6 +19,8 @@ Bring your legal PC copy of **Haruka na Sora** (Entis GLS `.noa`) to **PSP**, **
 >
 > *Haruka na Sora* is an adult visual novel / fan-disc (**18+ / NSFW**) containing sexually explicit scenes and **sensitive themes** (including incestuous relationships, grief/loss, and mature dramatic situations).
 >
+**Supported PC version:** *Haruka na Sora* — PC Windows edition with Entis GLS (`.noa`) archives.
+
 > This repository contains **ZERO copyrighted, NSFW, or explicit game content** — only original MIT-licensed engine code, conversion tools, open-source fonts, documentation, and original branding. You must supply your own legally obtained PC copy to build and run it.
 
 ---
