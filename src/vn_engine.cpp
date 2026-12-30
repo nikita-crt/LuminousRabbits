@@ -812,7 +812,7 @@ bool VnEngine::restore_snapshot(const RollbackSnapshot &snap) {
     pending_choices_.clear();
     waiting_ = true;
     line_fully_shown_ = true;
-    line_done_elapsed_ = last_elapsed_;
+    line_done_elapsed_ = -1.f;
     return true;
 }
 
@@ -1013,7 +1013,7 @@ void VnEngine::trigger_flash(const std::string &color_str, int duration_ms) {
     flash_color_ = col;
     const float mul = effects_speed_mul(textbox_prefs_.effects_speed);
     flash_dur_ = std::max(0.10f, std::min(2.0f, static_cast<float>(duration_ms) / 1000.f * mul));
-    flash_start_ = last_elapsed_;
+    flash_start_ = -1.f;
     flash_active_ = true;
 }
 
@@ -1035,7 +1035,7 @@ void VnEngine::set_bg(const std::string &name, bool allow_fade) {
         std::swap(prev_bg_tex_h_, bg_tex_h_);
         prev_bg_solid_ = bg_solid_;
         prev_bg_is_solid_ = bg_is_solid_;
-        bg_fade_start_ = last_elapsed_;
+        bg_fade_start_ = -1.f;
         bg_fade_dur_ = 0.50f * effects_speed_mul(textbox_prefs_.effects_speed);
         bg_fade_active_ = true;
     };
@@ -1109,7 +1109,7 @@ void VnEngine::set_char(const std::string &name, int x, int y, int order, bool a
         return;
     SDL_SetTextureBlendMode(tex, SDL_BLENDMODE_BLEND);
 
-    const float fade_t = (allow_fade && textbox_prefs_.screen_effects && !skip_mode_) ? last_elapsed_ : -1.f;
+    const float fade_t = (allow_fade && textbox_prefs_.screen_effects && !skip_mode_) ? -2.f : -1.f;
     for (CharSlot &slot : chars_) {
         if (char_slot_key(slot.file) == slot_key) {
             // Preserve existing stage position when an expression swap passes x=0 / y=0.
@@ -1155,7 +1155,7 @@ void VnEngine::move_char(const std::string &id, int mx, int my, int time_ms, boo
     slot.move_from_y = slot.y;
     slot.move_to_x = slot.x + mx;
     slot.move_to_y = slot.y + my;
-    slot.move_start = last_elapsed_;
+    slot.move_start = -2.f;
     slot.move_dur = std::max(0.15f, static_cast<float>(time_ms) / 1000.f *
                                         effects_speed_mul(textbox_prefs_.effects_speed));
     slot.leaving = leaving;
@@ -1167,7 +1167,7 @@ void VnEngine::set_camera(int x, int y, int time_ms) {
     // Clamp subtle pan so edges never leave awkward gaps on 480x272.
     cam_to_x_ = std::max(-16, std::min(16, x / 16));
     cam_to_y_ = std::max(-10, std::min(10, y / 20));
-    cam_start_ = last_elapsed_;
+    cam_start_ = -2.f;
     cam_dur_ = std::max(0.2f, static_cast<float>(time_ms) / 1000.f *
                                   effects_speed_mul(textbox_prefs_.effects_speed));
 }
