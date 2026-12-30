@@ -379,6 +379,23 @@ std::string char_slot_key(const std::string &name) {
     return name.substr(0, std::min<std::size_t>(4, name.size()));
 }
 
+SDL_Surface *clamp_char_surface(SDL_Surface *surf) {
+    if (surf == nullptr || surf->w <= kScreenW)
+        return surf;
+    const int nw = kScreenW;
+    const int nh = std::max(1, (surf->h * nw) / std::max(1, surf->w));
+    SDL_Surface *scaled = SDL_CreateRGBSurfaceWithFormat(0, nw, nh, 32, SDL_PIXELFORMAT_RGBA32);
+    if (scaled == nullptr)
+        return surf;
+    SDL_SetSurfaceBlendMode(surf, SDL_BLENDMODE_NONE);
+    if (SDL_BlitScaled(surf, nullptr, scaled, nullptr) == 0) {
+        SDL_FreeSurface(surf);
+        return scaled;
+    }
+    SDL_FreeSurface(scaled);
+    return surf;
+}
+
 // Map Yosuga no Sora Japanese script names (used in CLEAR_CHAR / MOVE) to 2-char sprite prefixes.
 std::string resolve_char_slot_key(const std::string &id) {
     static const struct {
@@ -856,7 +873,7 @@ void VnEngine::restore_vram() {
         if (slot.texture != nullptr || slot.file.empty())
             continue;
         const std::string path = data_dir_ + "/char/" + slot.file + ".png";
-        SDL_Surface *surf = IMG_Load(path.c_str());
+        SDL_Surface *surf = clamp_char_surface(IMG_Load(path.c_str()));
         if (surf != nullptr) {
             slot.texture = SDL_CreateTextureFromSurface(renderer_, surf);
             if (slot.texture != nullptr)
@@ -1062,14 +1079,14 @@ void VnEngine::set_char(const std::string &name, int x, int y, int order, bool a
             slot.x = eff_x;
             slot.y = eff_y;
             slot.order = order;
-            std::sort(chars_.begin(), chars_.end(),
-                      [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
+            std::stable_sort(chars_.begin(), chars_.end(),
+                             [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
             return;
         }
     }
 
     const std::string path = data_dir_ + "/char/" + key + ".png";
-    SDL_Surface *surf = IMG_Load(path.c_str());
+    SDL_Surface *surf = clamp_char_surface(IMG_Load(path.c_str()));
     if (surf == nullptr)
         return;
     SDL_Texture *tex = SDL_CreateTextureFromSurface(renderer_, surf);
@@ -1098,15 +1115,22 @@ void VnEngine::set_char(const std::string &name, int x, int y, int order, bool a
                 SDL_DestroyTexture(slot.texture);
             slot = CharSlot{key,    tex,   eff_x, eff_y, w,     h,    bottom_pad, order,
                             fade_t, eff_x, eff_y, eff_x, eff_y, -1.f, 0.5f,       false};
-            std::sort(chars_.begin(), chars_.end(),
-                      [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
+            std::stable_sort(chars_.begin(), chars_.end(),
+                             [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
             return;
         }
     }
+#ifdef __PSP__
+    if (chars_.size() >= 4u) {
+        if (chars_.front().texture != nullptr)
+            SDL_DestroyTexture(chars_.front().texture);
+        chars_.erase(chars_.begin());
+    }
+#endif
     chars_.push_back(
         CharSlot{key, tex, x, y, w, h, bottom_pad, order, fade_t, x, y, x, y, -1.f, 0.5f, false});
-    std::sort(chars_.begin(), chars_.end(),
-              [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
+    std::stable_sort(chars_.begin(), chars_.end(),
+                     [](const CharSlot &a, const CharSlot &b) { return a.order < b.order; });
 }
 
 void VnEngine::move_char(const std::string &id, int mx, int my, int time_ms, bool leaving) {

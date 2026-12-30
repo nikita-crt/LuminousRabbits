@@ -637,6 +637,122 @@ void VnEngine::render(float elapsed, bool paused) {
     } else if (tone_type_ == "negative" || tone_type_ == "mono_negative") {
         fill(renderer_, stage_x, 0, stage_w, kScreenH, 22, 18, 56, 108);
     }
+
+    // Zero-VRAM PSP-safe wipe/iris transitions (driven by OP_UPDATE rules & OP_TRANSITION)
+    if (trans_active_) {
+        if (!textbox_prefs_.screen_effects || skip_mode_) {
+            trans_active_ = false;
+            trans_start_ = -1.f;
+        } else {
+            if (trans_start_ < 0.f)
+                trans_start_ = elapsed;
+            const float tt = (elapsed - trans_start_) / std::max(0.12f, trans_dur_);
+            if (tt >= 1.0f) {
+                trans_active_ = false;
+                trans_start_ = -1.f;
+            } else {
+                const float p = std::max(0.f, std::min(1.f, tt));
+                const float inv = 1.0f - p;
+                constexpr int kSteps = 8;
+                if (trans_kind_ == "slide_l" || trans_kind_ == "slide_r") {
+                    const int cover = static_cast<int>(inv * static_cast<float>(stage_w));
+                    const int feath = std::min(32, cover);
+                    const int solid = std::max(0, cover - feath);
+                    if (trans_kind_ == "slide_l") {
+                        if (solid > 0)
+                            fill(renderer_, stage_x, 0, solid, kScreenH, 0, 0, 0, 235);
+                        if (feath > 0) {
+                            const int bw = std::max(1, (feath + kSteps - 1) / kSteps);
+                            for (int k = 0; k < kSteps; ++k) {
+                                const int x0 = stage_x + solid + k * bw;
+                                const int w0 = std::min(bw, stage_x + cover - x0);
+                                if (w0 <= 0)
+                                    break;
+                                const std::uint8_t a =
+                                    static_cast<std::uint8_t>(235.f * (1.f - static_cast<float>(k + 1) / (kSteps + 1)));
+                                fill(renderer_, x0, 0, w0, kScreenH, 0, 0, 0, a);
+                            }
+                        }
+                    } else {
+                        const int right = stage_x + stage_w;
+                        if (solid > 0)
+                            fill(renderer_, right - solid, 0, solid, kScreenH, 0, 0, 0, 235);
+                        if (feath > 0) {
+                            const int bw = std::max(1, (feath + kSteps - 1) / kSteps);
+                            for (int k = 0; k < kSteps; ++k) {
+                                const int x0 = right - solid - (k + 1) * bw;
+                                const int x_clamped = std::max(right - cover, x0);
+                                const int w0 = (x0 + bw) - x_clamped;
+                                if (w0 <= 0)
+                                    break;
+                                const std::uint8_t a =
+                                    static_cast<std::uint8_t>(235.f * (1.f - static_cast<float>(k + 1) / (kSteps + 1)));
+                                fill(renderer_, x_clamped, 0, w0, kScreenH, 0, 0, 0, a);
+                            }
+                        }
+                    }
+                } else if (trans_kind_ == "slide_u" || trans_kind_ == "slide_d") {
+                    const int cover = static_cast<int>(inv * static_cast<float>(kScreenH));
+                    const int feath = std::min(28, cover);
+                    const int solid = std::max(0, cover - feath);
+                    if (trans_kind_ == "slide_u") {
+                        if (solid > 0)
+                            fill(renderer_, stage_x, 0, stage_w, solid, 0, 0, 0, 235);
+                        if (feath > 0) {
+                            const int bh = std::max(1, (feath + kSteps - 1) / kSteps);
+                            for (int k = 0; k < kSteps; ++k) {
+                                const int y0 = solid + k * bh;
+                                const int h0 = std::min(bh, cover - y0);
+                                if (h0 <= 0)
+                                    break;
+                                const std::uint8_t a =
+                                    static_cast<std::uint8_t>(235.f * (1.f - static_cast<float>(k + 1) / (kSteps + 1)));
+                                fill(renderer_, stage_x, y0, stage_w, h0, 0, 0, 0, a);
+                            }
+                        }
+                    } else {
+                        if (solid > 0)
+                            fill(renderer_, stage_x, kScreenH - solid, stage_w, solid, 0, 0, 0, 235);
+                        if (feath > 0) {
+                            const int bh = std::max(1, (feath + kSteps - 1) / kSteps);
+                            for (int k = 0; k < kSteps; ++k) {
+                                const int y0 = kScreenH - solid - (k + 1) * bh;
+                                const int y_clamped = std::max(kScreenH - cover, y0);
+                                const int h0 = (y0 + bh) - y_clamped;
+                                if (h0 <= 0)
+                                    break;
+                                const std::uint8_t a =
+                                    static_cast<std::uint8_t>(235.f * (1.f - static_cast<float>(k + 1) / (kSteps + 1)));
+                                fill(renderer_, stage_x, y_clamped, stage_w, h0, 0, 0, 0, a);
+                            }
+                        }
+                    }
+                } else if (trans_kind_ == "circle") {
+                    const int ox = static_cast<int>(inv * static_cast<float>(stage_w / 2));
+                    const int oy = static_cast<int>(inv * static_cast<float>(kScreenH / 2));
+                    const std::uint8_t a = static_cast<std::uint8_t>(std::min(235.f, inv * 260.f));
+                    if (oy > 0) {
+                        fill(renderer_, stage_x, 0, stage_w, oy, 0, 0, 0, a);
+                        fill(renderer_, stage_x, kScreenH - oy, stage_w, oy, 0, 0, 0, a);
+                    }
+                    if (ox > 0) {
+                        fill(renderer_, stage_x, oy, ox, std::max(0, kScreenH - oy * 2), 0, 0, 0, a);
+                        fill(renderer_, stage_x + stage_w - ox, oy, ox, std::max(0, kScreenH - oy * 2), 0, 0, 0, a);
+                    }
+                } else {
+                    // Mosaic / noise: 8 staggered horizontal slats (zero VRAM, 8 draw calls)
+                    constexpr int kSlats = 8;
+                    const int slat_h = (kScreenH + kSlats - 1) / kSlats;
+                    for (int s = 0; s < kSlats; ++s) {
+                        const float sp = std::max(0.f, std::min(1.f, inv * 1.35f - static_cast<float>(s % 3) * 0.12f));
+                        const int h = static_cast<int>(sp * static_cast<float>(slat_h));
+                        if (h > 0)
+                            fill(renderer_, stage_x, s * slat_h, stage_w, h, 0, 0, 0, 225);
+                    }
+                }
+            }
+        }
+    }
     SDL_RenderSetClipRect(renderer_, nullptr);
 
     if (flash_active_) {
@@ -678,7 +794,8 @@ void VnEngine::render(float elapsed, bool paused) {
         !skip_mode_) {
         cps = std::max(14.f, static_cast<float>(line_.size()) / (last_voice_dur_sec_ * 0.90f));
     }
-    if (!paused && waiting_ && !line_fully_shown_ && cps > 0.f) {
+    const bool in_transition = bg_fade_active_ || trans_active_;
+    if (!paused && !in_transition && waiting_ && !line_fully_shown_ && cps > 0.f) {
         if (line_start_elapsed_ < 0.f)
             line_start_elapsed_ = elapsed;
         const float dt = std::max(0.f, elapsed - line_start_elapsed_);

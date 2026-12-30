@@ -275,6 +275,38 @@ void VnEngine::run_until_pause() {
         case OP_CLEAR_CHAR:
             clear_chars(ins.args.empty() ? "" : str(ins.args[0]));
             break;
+        case OP_UPDATE:
+            if (textbox_prefs_.screen_effects && !skip_mode_) {
+                const int ms = ins.args.empty() ? 0 : std::atoi(str(ins.args[0]).c_str());
+                const std::string rule = ins.args.size() >= 2 ? lower_str(str(ins.args[1])) : std::string();
+                const float mul = effects_speed_mul(textbox_prefs_.effects_speed);
+                if (ms > 0 && bg_fade_active_) {
+                    bg_fade_dur_ = std::max(0.12f, std::min(3.0f, static_cast<float>(ms) / 1000.f)) * mul;
+                }
+                if (!rule.empty()) {
+                    std::string kind;
+                    if (rule == "wip_lr")
+                        kind = "slide_r";
+                    else if (rule == "wip_rl" || rule == "wip_mozrl")
+                        kind = "slide_l";
+                    else if (rule == "wip_bt" || rule == "wip_mozbt")
+                        kind = "slide_u";
+                    else if (rule == "wip_tb" || rule == "wip_moztb")
+                        kind = "slide_d";
+                    else if (rule == "wip_mozv" || rule == "wip_mozh")
+                        kind = "mosaic";
+                    else if (rule == "mozcir" || rule == "mozcir_")
+                        kind = "circle";
+                    if (!kind.empty()) {
+                        trans_kind_ = kind;
+                        trans_active_ = true;
+                        trans_start_ = -1.f;
+                        const int eff_ms = (ms > 0) ? ms : 500;
+                        trans_dur_ = std::max(0.16f, std::min(2.5f, static_cast<float>(eff_ms) / 1000.f)) * mul;
+                    }
+                }
+            }
+            break;
         case OP_MOVE:
             if (ins.args.size() >= 4)
                 move_char(str(ins.args[0]), std::atoi(str(ins.args[1]).c_str()),
@@ -407,12 +439,13 @@ void VnEngine::run_until_pause() {
             }
             break;
         case OP_TRANSITION:
-            if (textbox_prefs_.screen_effects) {
+            if (textbox_prefs_.screen_effects && !skip_mode_) {
                 trans_kind_ = ins.args.empty() ? "noise" : str(ins.args[0]);
                 const int ms = ins.args.size() >= 2 ? std::atoi(str(ins.args[1]).c_str()) : 450;
                 trans_active_ = true;
-                trans_start_ = last_elapsed_;
-                trans_dur_ = std::max(0.12f, static_cast<float>(ms) / 1000.f);
+                trans_start_ = -1.f;
+                trans_dur_ = std::max(0.12f, static_cast<float>(ms) / 1000.f) *
+                             effects_speed_mul(textbox_prefs_.effects_speed);
             }
             break;
         default:
@@ -487,6 +520,11 @@ void VnEngine::advance() {
         step_scenario(1);
         return;
     }
+    if (trans_active_) {
+        trans_active_ = false;
+        trans_start_ = -1.f;
+        return;
+    }
     if (waiting_ && !line_fully_shown_) {
         line_fully_shown_ = true;
         line_done_elapsed_ = last_elapsed_;
@@ -515,6 +553,8 @@ void VnEngine::step_scenario(int delta) {
     clear_prev_bg();
     clear_char_textures();
     flash_active_ = false;
+    trans_active_ = false;
+    trans_start_ = -1.f;
     cam_from_x_ = cam_from_y_ = cam_to_x_ = cam_to_y_ = 0;
     cam_start_ = -1.f;
     pending_choices_.clear();

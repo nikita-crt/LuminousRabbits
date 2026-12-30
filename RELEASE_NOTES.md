@@ -1,3 +1,14 @@
+## v0.1.26
+
+- **Fixed PSP GU `> 512 px` sprite crash/invisibility (`src/vn_engine.cpp`):** added `clamp_char_surface()` downscale guard (`<= 480 px`) in both `set_char()` and `restore_vram()`, immediately rescuing wide sprites (such as `540×272` `cc03_13m.png`) on real PSP hardware without requiring asset re-extraction.
+- **PSP VRAM protection & `OP_UPDATE` transitions (`src/vn_engine.cpp`, `src/vn_vm.cpp`, `src/vn_render.cpp`):** added `#ifdef __PSP__` 4-sprite VRAM slot cap (protects 8-character group scenes like `sc00_g007`), `std::stable_sort` for deterministic Z-order, and zero-VRAM `OP_UPDATE` / `OP_TRANSITION` wipe rendering with deferred clocks and `X`-to-complete support.
+- No script rebuild required — just update **`EBOOT.PBP`** (via Luminous Hub or GitHub Releases).
+- Synced `kVersion` and `APP_VERSION` to **`0.1.26`**.
+
+> **Note:** No copyrighted game files are included. Supply your own PC copy of the game.
+
+---
+
 ## v0.1.25
 
 - **Fixed ghost characters & 2 MB PSP VRAM overflow across location cuts (`src/vn_vm.cpp`):** `OP_CG` now clears active character textures when transitioning between different `bXX*` location backgrounds (e.g. `b19a` → `b18a`), while preserving characters during same-room lighting swaps (`b02a` → `b02c`). Prevents lingering sprites from stacking past the PSP's 2 MB VRAM limit and dropping newly appearing characters (fixes **314** scene cuts across *Haruka na Sora*).
