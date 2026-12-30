@@ -1,3 +1,12 @@
+## v0.1.27
+
+- **Instant memory-only Save/Load replay (`src/vn_engine.hpp`, `src/vn_engine.cpp`):** rewritten `load_state_file()` replays `0..saved.pc` purely in RAM (zero intermediate Memory Stick I/O), committing only the final visible BG, sprites, BGM, env SE, tone, camera, zoom, and CRT state.
+- **Choice-branch & scene-cut fidelity on load:** saves and restores `C <last_select>` (backward-compatible with older saves), restores `flags_` + `last_select_` before replay for `OP_IF`/`OP_JUMP`, and clears sprites on `OP_BLACKOUT` and location changes (`bXX` -> `bYY`).
+- No script rebuild required — just update **`EBOOT.PBP`** (via Luminous Hub or GitHub Releases).
+- Synced `kVersion` and `APP_VERSION` to **`0.1.27`**.
+
+---
+
 ## v0.1.26
 
 - **Fixed PSP GU `> 512 px` sprite crash/invisibility (`src/vn_engine.cpp`):** added `clamp_char_surface()` downscale guard (`<= 480 px`) in both `set_char()` and `restore_vram()`, immediately rescuing wide sprites (such as `540×272` `cc03_13m.png`) on real PSP hardware without requiring asset re-extraction.

@@ -94,6 +94,7 @@ struct SaveState {
     std::string bg_name;
     std::uint64_t play_seconds{};
     std::vector<int> flags;
+    int last_select{};
 };
 
 constexpr int kSaveSlotCount = 36;
